@@ -16,24 +16,24 @@ React + TypeScript + Vite 前端，使用 Supabase Auth、Postgres、RLS 與 Sto
 ## 本機開發
 
 ```bash
-npm ci
+bun install --frozen-lockfile
 cp .env.example .env.local
-npm run dev
+bun run dev
 ```
 
-請填入 Supabase URL 與 publishable key。
+請在 `.env.local` 填入 Supabase URL 與 publishable key。
 
 ## 部署
 
-GitHub Actions workflow 位於 `.github/workflows/deploy-pages.yml`。Repository Variables 需設定：
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
+GitHub Actions workflow 位於 `.github/workflows/deploy-pages.yml`。Workflow 已包含 Supabase 專案 URL 與 publishable key（此 key 本來就是前端公開金鑰，不是 service-role secret）。
 
-部署前需將完整前端原始碼放入 repository 根目錄，並在 Supabase Auth URL Configuration 加入 Pages 網址。
+完整前端原始碼放入 repository 根目錄後，GitHub Actions 會自動建置並發布至 GitHub Pages。首次需在 Repository Settings → Pages 將 Build and deployment source 設為 **GitHub Actions**，並在 Supabase Auth URL Configuration 加入：
+- Site URL: `https://edward11031709.github.io/lab/`
+- Redirect URL: `https://edward11031709.github.io/lab/**`
 
 ## 文件
 
 - [首次部署與初始化](docs/INITIAL_SETUP.md)
 - [首次系統管理員初始化 SQL](docs/bootstrap-first-admin.sql)
 
-> 注意：目前已初始化 Supabase 核心資料表與兩個帳號 Edge Functions；完整前端檔案、其他後端排程與正式驗收仍在進行中。
+> 注意：目前已初始化 Supabase 核心資料表、RLS 與兩個帳號 Edge Functions；完整前端原始碼尚未逐檔放入 repository，其他後端排程與正式驗收仍在進行中。
