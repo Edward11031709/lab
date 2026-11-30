@@ -404,9 +404,9 @@ select{appearance:auto}
     const {data:roles,error:rolesErr}=await db.from("user_roles").select("lab_id,role").eq("user_id",user.id);
     if(rolesErr) throw rolesErr;
     myRolesCache=roles||[];
-    isLabManager=myRolesCache.some(r=>r.role==="lab_manager"||r.role==="pi");
+    isLabManager=myRolesCache.some(r=>r.role==="lab_manager");
     const activeLabRole=myRolesCache.filter(r=>r.lab_id===($("labSelect").value||null));
-    const myRoleKey=isAdmin?"myRoleSystemAdmin":activeLabRole.some(r=>r.role==="lab_manager"||r.role==="pi")?"myRoleLabManager":"myRoleLabMember";
+    const myRoleKey=isAdmin?"myRoleSystemAdmin":activeLabRole.some(r=>r.role==="lab_manager")?"myRoleLabManager":"myRoleLabMember";
     $("myRoleLabel").textContent=translations[language][myRoleKey];
     const labIds=[...new Set((roles||[]).map(r=>r.lab_id).filter(Boolean))];
     let labQuery=db.from("labs").select("id,name").order("name");
@@ -414,7 +414,7 @@ select{appearance:auto}
     const {data:labRows,error:labErr}=await labQuery; if(labErr) throw labErr; labs=labRows||[];
     $("labSelect").innerHTML=labs.length?labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join():'<option value="">尚未加入實驗室</option>';
     const selectedLabRole=myRolesCache.filter(r=>r.lab_id===$("labSelect").value);
-    const selectedRoleKey=isAdmin?"myRoleSystemAdmin":selectedLabRole.some(r=>r.role==="lab_manager"||r.role==="pi")?"myRoleLabManager":"myRoleLabMember";
+    const selectedRoleKey=isAdmin?"myRoleSystemAdmin":selectedLabRole.some(r=>r.role==="lab_manager")?"myRoleLabManager":"myRoleLabMember";
     $("myRoleLabel").textContent=translations[language][selectedRoleKey];
     show("invitePanel",isAdmin||isLabManager);
     show("unitManagementPanel",isAdmin||isLabManager);
@@ -446,7 +446,7 @@ select{appearance:auto}
   }
   $("labSelect").onchange=()=>{
     const currentLabRole=(myRolesCache||[]).filter(r=>r.lab_id===$("labSelect").value);
-    const roleKey=isAdmin?"myRoleSystemAdmin":currentLabRole.some(r=>r.role==="lab_manager"||r.role==="pi")?"myRoleLabManager":"myRoleLabMember";
+    const roleKey=isAdmin?"myRoleSystemAdmin":currentLabRole.some(r=>r.role==="lab_manager")?"myRoleLabManager":"myRoleLabMember";
     $("myRoleLabel").textContent=translations[language][roleKey];
     loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
   };
