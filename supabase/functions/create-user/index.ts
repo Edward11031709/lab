@@ -20,7 +20,7 @@ serve(async (req) => {
     const rawUsername = String(username).trim();
     const normalizedEmail = String(email).trim().toLowerCase();
     if (!/^[a-zA-Z0-9._-]{3,32}$/.test(rawUsername)) throw new Error("Invalid username format");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) throw new Error("Invalid email address");
+    if (!normalizedEmail.includes("@") || normalizedEmail.startsWith("@") || !normalizedEmail.split("@")[1]?.includes(".")) throw new Error("Invalid email address");
     if (String(password).length < 8) throw new Error("Password must be at least 8 characters");
     if (!["system_admin", "pi", "lab_manager", "lab_member"].includes(role)) throw new Error("Invalid role");
 
