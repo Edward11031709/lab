@@ -3,33 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827">
-<title>Lab｜實驗室管理系統</title>
+<meta name="theme-color" content="#0a1220">
+<meta name="description" content="Lab 實驗室管理平台，整合樣品庫存、儲存設備、儀器預約、會議與實驗室協作。">
+<title>Lab｜實驗室管理平台</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#111d30;--panel2:#17263b;--line:#2a3b53;--text:#edf3fb;--muted:#9aabc0;--accent:#68b5d9;--accent2:#9ac9de;--danger:#ff9a9a;--ok:#92d6b1}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#203552 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-header{display:flex;align-items:center;justify-content:space-between;padding:18px max(20px,calc((100vw - 1180px)/2));border-bottom:1px solid var(--line);background:#0b1220cc;position:sticky;top:0;backdrop-filter:blur(12px);z-index:2}
+:root{color-scheme:dark;--bg:#080f1b;--panel:#101d2d;--panel2:#17283d;--line:#293d54;--text:#edf4fc;--muted:#9bacc0;--accent:#8ac4dc;--accent2:#c0e1ee;--danger:#ff9a9a;--ok:#92d6b1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 8%,#203c55 0,transparent 38%),radial-gradient(ellipse at 88% 30%,#192c43 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#7897b515 1px,transparent 1px),linear-gradient(90deg,#7897b515 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,#000,transparent 75%)}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px max(20px,calc((100vw - 1180px)/2));border-bottom:1px solid #26394f;background:#091321d9;position:sticky;top:0;backdrop-filter:blur(16px);z-index:2}
 .brand{font-size:19px;font-weight:750;letter-spacing:.03em}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.14em}
-main{max-width:1180px;margin:34px auto;padding:0 20px}.panel{background:linear-gradient(145deg,#14243a,#101a2a);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 16px 45px #0003}
+main{max-width:1180px;margin:52px auto;padding:0 20px;position:relative;z-index:1}.home-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(340px,.8fr);gap:48px;align-items:center;min-height:620px}.hero-kicker{display:inline-flex;align-items:center;gap:9px;border:1px solid #45647b;border-radius:99px;padding:6px 12px;color:#c1dce9;background:#14283a;font-size:12px;letter-spacing:.12em}.hero-dot{width:7px;height:7px;border-radius:50%;background:#91d7b8;box-shadow:0 0 12px #91d7b8}.hero-title{font-size:clamp(38px,5.4vw,66px);line-height:1.12;letter-spacing:-.045em;margin:24px 0 18px;max-width:680px}.hero-title span{background:linear-gradient(100deg,#f3f7fc 8%,#9cc9dd 55%,#c5d5f0);background-clip:text;color:transparent}.hero-copy{font-size:17px;line-height:1.9;color:#b0c1d2;max-width:580px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 38px}.hero-actions button{padding:12px 20px}.hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:620px}.hero-stat{border-left:1px solid #456078;padding:2px 0 2px 14px}.hero-stat strong{display:block;font-size:17px;color:#e2edf6}.hero-stat small{color:#91a6bb;font-size:12px}.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:30px;max-width:650px}.feature{border:1px solid #293e54;background:#101d2bc9;border-radius:12px;padding:13px 14px}.feature-icon{font-size:17px;margin-bottom:5px}.feature strong{display:block;font-size:13px}.feature small{display:block;color:#94a9bc;font-size:11px;margin-top:2px}.auth-card{background:linear-gradient(155deg,#172a3eeb,#0d1928f2);border:1px solid #3a536b;border-radius:20px;padding:28px;box-shadow:0 28px 90px #0006,0 0 0 1px #b9d7e50a inset}.auth-card h1{font-size:24px}.auth-card .tabs button{padding:11px}.auth-card button[type=submit]{padding:13px}.panel{background:linear-gradient(145deg,#14243a,#101a2a);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 16px 45px #0003}
 h1{font-size:26px;margin:0 0 8px}h2{font-size:18px;margin:0 0 16px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
 input,select,textarea{width:100%;background:#0b1626;color:var(--text);border:1px solid #344963;border-radius:9px;padding:11px 12px;font:inherit;min-width:0}label{display:block;color:#c5d3e2;font-size:13px;margin:0 0 6px}.field{margin:12px 0}
 button{border:0;border-radius:9px;padding:10px 15px;background:var(--accent);color:#071521;font-weight:700;cursor:pointer}button.secondary{background:#263a53;color:var(--text);border:1px solid #405875}button:disabled{opacity:.55;cursor:wait}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.top-actions{display:flex;gap:8px;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wide{grid-column:1/-1}
-#auth{max-width:440px;margin:8vh auto}.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{flex:1}
+#auth{max-width:none;margin:0}.auth-card .small{line-height:1.7}.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{flex:1}
 .notice{padding:11px 13px;border-radius:9px;background:#1b3149;color:#c8d9e9;margin:12px 0}.notice.error{background:#40252d;color:#ffd0d0}.notice.ok{background:#19392f;color:#c5f1d8}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
 .hidden{display:none!important}.section-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
 select{appearance:auto}
-@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{padding:14px 16px}main{margin:20px auto;padding:0 14px}.panel{padding:17px}h1{font-size:22px}}
+@media(max-width:850px){.home-layout{grid-template-columns:1fr;gap:30px;min-height:0}.hero-title{font-size:clamp(38px,9vw,58px)}.auth-card{max-width:520px}.hero-stats{max-width:none}}@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{padding:14px 16px}main{margin:24px auto;padding:0 14px}.home-layout{gap:24px}.hero-copy{font-size:15px}.feature-grid{gap:8px}.feature{padding:11px}.panel{padding:17px}h1{font-size:22px}.auth-card{padding:20px}}
 </style>
 </head>
 <body>
 <header><div class="brand">LAB <small>ONLINE LAB MANAGEMENT</small></div><div class="top-actions"><span id="who" class="small"></span><button id="logout" class="secondary hidden">登出</button></div></header>
 <main>
-<section id="auth" class="panel">
-  <h1>實驗室管理系統</h1><p class="muted">登入或建立帳號，開始使用新的實驗室資料庫。</p>
+<div class="home-layout" id="homeLayout">
+<section class="hero">
+  <div class="hero-kicker"><span class="hero-dot"></span> LAB MANAGEMENT PLATFORM</div>
+  <h1 class="hero-title">讓實驗室管理，<br><span>回到清晰與有序。</span></h1>
+  <p class="hero-copy">從樣品與儲存位置，到儀器預約、實驗室日常協作及紀錄管理，讓研究團隊在同一個工作空間掌握重要資訊。</p>
+  <div class="hero-actions"><button type="button" id="startLogin">進入工作空間　→</button><button type="button" class="secondary" id="viewFeatures">了解平台功能</button></div>
+  <div class="hero-stats">
+    <div class="hero-stat"><strong>Inventory</strong><small>樣品與庫存管理</small></div>
+    <div class="hero-stat"><strong>Workspace</strong><small>設備與團隊協作</small></div>
+    <div class="hero-stat"><strong>Traceability</strong><small>操作紀錄與追蹤</small></div>
+  </div>
+  <div class="feature-grid" id="featureGrid">
+    <div class="feature"><div class="feature-icon">▦</div><strong>樣品與儲存管理</strong><small>冰箱、液態氮桶、格位與樣品資訊</small></div>
+    <div class="feature"><div class="feature-icon">◷</div><strong>儀器與行程</strong><small>設備預約、會議、值日與提醒</small></div>
+    <div class="feature"><div class="feature-icon">⇄</div><strong>資料操作與匯出</strong><small>搜尋、批次管理、QR Code 與報表</small></div>
+    <div class="feature"><div class="feature-icon">⌁</div><strong>權限與資料追蹤</strong><small>多實驗室角色、稽核、復原與備份</small></div>
+  </div>
+  <p class="small" style="margin-top:14px">平台正依原始系統規格逐項重建；各模組會在完成移植與驗收後陸續開放。</p>
+</section>
+<section id="auth" class="panel auth-card">
+  <h1>歡迎回到 Lab</h1><p class="muted">登入以進入你的實驗室工作空間。</p>
   <div class="tabs"><button id="loginTab">登入</button><button id="registerTab" class="secondary">建立帳號</button></div>
   <form id="authForm">
     <div class="field"><label for="username">使用者名稱</label><input id="username" required minlength="3" maxlength="32" autocomplete="username" pattern="[A-Za-z0-9._-]+" placeholder="3–32 位英數字、句點、底線或連字號"></div>
@@ -40,6 +60,7 @@ select{appearance:auto}
   <div id="authMessage" class="notice hidden"></div>
   <p class="small">新帳號預設為訪客，不會自動取得實驗室或管理員權限。</p>
 </section>
+</div>
 
 <section id="app" class="hidden">
   <div class="section-head"><div><h1>工作台</h1><div id="welcome" class="muted">你的實驗室工作空間</div></div><div class="row" style="max-width:360px"><select id="labSelect" aria-label="選擇實驗室"></select></div></div>
@@ -92,6 +113,8 @@ select{appearance:auto}
   const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function setMode(next){ mode=next; $("loginTab").className=next==="login"?"":"secondary"; $("registerTab").className=next==="register"?"":"secondary"; show("displayField",next==="register"); $("authSubmit").textContent=next==="login"?"登入":"建立帳號"; $("password").autocomplete=next==="login"?"current-password":"new-password"; clearMsg("authMessage"); }
   $("loginTab").onclick=()=>setMode("login"); $("registerTab").onclick=()=>setMode("register");
+  $("startLogin").onclick=()=>{$("username").focus();$("auth").scrollIntoView({behavior:"smooth",block:"center"});};
+  $("viewFeatures").onclick=()=>{$("featureGrid").scrollIntoView({behavior:"smooth",block:"center"});};
   $("authForm").onsubmit=async e=>{
     e.preventDefault(); clearMsg("authMessage"); $("authSubmit").disabled=true;
     const username=$("username").value.trim(), password=$("password").value;
@@ -110,8 +133,8 @@ select{appearance:auto}
   function appMsg(text,type=""){msg("appMessage",text,type);}
   async function loadWorkspace(){
     const {data:{user:current},error}=await db.auth.getUser(); user=current;
-    if(error||!user){show("auth",true);show("app",false);show("logout",false);$("who").textContent="";return;}
-    show("auth",false);show("app",true);show("logout",true);
+    if(error||!user){show("homeLayout",true);show("auth",true);show("app",false);show("logout",false);$("who").textContent="";return;}
+    show("homeLayout",false);show("auth",false);show("app",true);show("logout",true);
     const {data:profile}=await db.from("profiles").select("display_name,username").eq("user_id",user.id).maybeSingle();
     $("who").textContent=profile?.display_name||profile?.username||user.email||"";
     $("welcome").textContent="歡迎，"+(profile?.display_name||profile?.username||"使用者");
@@ -167,7 +190,7 @@ select{appearance:auto}
     catch(err){appMsg(err.message,"error");}
   };
   db.auth.onAuthStateChange(()=>setTimeout(()=>loadWorkspace().catch(e=>appMsg(e.message,"error")),0));
-  loadWorkspace().catch(e=>{show("auth",true);show("app",false);msg("authMessage",e.message||"無法載入工作台","error");});
+  loadWorkspace().catch(e=>{show("homeLayout",true);show("auth",true);show("app",false);msg("authMessage",e.message||"無法載入工作台","error");});
 })();
 </script>
 </body>
