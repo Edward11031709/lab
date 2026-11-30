@@ -59,7 +59,6 @@ select{appearance:auto}
     <div class="field"><label for="adminSetupConfirm" data-i18n="confirmPassword">Confirm password</label><input id="adminSetupConfirm" type="password" required minlength="8" autocomplete="new-password"></div>
     <button type="submit" style="width:100%" data-i18n="createAdminAccount">Create administrator account</button>
   </form>
-  <button id="authModeToggle" class="secondary" type="button" style="width:100%;margin-top:10px" data-i18n="createAccount">Create account</button>
   <button id="forgotPasswordButton" class="secondary" type="button" style="width:100%;margin-top:8px" data-i18n="forgotPassword">Forgot password</button>
   <div id="authMessage" class="notice hidden"></div>
 </section>
@@ -70,6 +69,7 @@ select{appearance:auto}
   <div id="appMessage" class="notice hidden"></div>
   <section id="accountSettings" class="panel" style="margin-bottom:16px">
     <h2 data-i18n="accountSettings">Account settings</h2>
+    <p id="myRoleLabel" class="small" aria-live="polite"></p>
     <div class="grid">
       <div class="field">
         <label for="accountLanguage" data-i18n="languagePreference">Language preference</label>
@@ -142,7 +142,7 @@ select{appearance:auto}
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_a1haMBETBFFiG6CF93rrRw_Vosp1Ua3";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = id => document.getElementById(id);
-  let user = null, isAdmin = false, isLabManager = false, labs = [], units = [];
+  let user = null, isAdmin = false, isLabManager = false, labs = [], units = [], myRolesCache = [];
   let bootstrapAttempted = false;
   let bootstrapNotice = "";
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
@@ -153,6 +153,7 @@ select{appearance:auto}
     "zh-TW": {
       username:"帳號",emailAddress:"電子郵件",password:"密碼",login:"登入",logout:"登出",
       createAccount:"建立帳號",register:"建立帳號",signInInstead:"已有帳號？返回登入",
+      myRoleSystemAdmin:"目前權限：系統管理員",myRoleLabManager:"目前權限：實驗室管理員",myRoleLabMember:"目前權限：實驗室成員",
       forgotPassword:"忘記密碼？",forgotPasswordHint:"輸入帳號綁定的電子郵件，我們會寄送重設連結。",
       sendResetLink:"寄送重設連結",backToLogin:"返回登入",setNewPassword:"設定新密碼",
       firstAdminSetup:"首次系統管理員設定",firstAdminHint:"建立第一位系統管理員帳號，請使用可收信的電子郵件。",
@@ -170,6 +171,7 @@ select{appearance:auto}
     en: {
       username:"Username",emailAddress:"Email address",password:"Password",login:"Sign in",logout:"Sign out",
       createAccount:"Create account",register:"Create account",signInInstead:"Already have an account? Sign in",
+      myRoleSystemAdmin:"Your access: System Administrator",myRoleLabManager:"Your access: Lab Manager",myRoleLabMember:"Your access: Lab Member",
       forgotPassword:"Forgot password?",forgotPasswordHint:"Enter the email address linked to your account. We will send a reset link.",
       sendResetLink:"Send reset link",backToLogin:"Back to sign in",setNewPassword:"Set a new password",
       firstAdminSetup:"First administrator setup",firstAdminHint:"Create the initial system administrator account using an email address you can access.",
@@ -213,7 +215,7 @@ select{appearance:auto}
     show("forgotForm", forgot);
     show("resetForm", resetting);
     show("adminSetupForm", bootstrapping);
-    show("authModeToggle", !forgot && !resetting && !bootstrapping);
+    show("authModeToggle", false);
     show("forgotPasswordButton", authMode === "login");
     show("registerEmailField", registering);
     show("registerConfirmField", registering);
@@ -222,13 +224,12 @@ select{appearance:auto}
     $("password").setAttribute("minlength", "8");
     $("password").setAttribute("autocomplete", registering ? "new-password" : "current-password");
     $("authSubmit").setAttribute("data-i18n", registering ? "register" : "login");
-    $("authModeToggle").setAttribute("data-i18n", registering ? "signInInstead" : "createAccount");
+
     applyLanguage(language);
     clearMsg("authMessage");
   }
   applyLanguage("en");
   setAuthMode(new URLSearchParams(window.location.search).has("admin-setup") ? "bootstrap" : "login");
-  $("authModeToggle").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
   $("forgotPasswordButton").onclick=()=>setAuthMode("forgot");
   $("forgotBack").onclick=()=>setAuthMode("login");
   $("authForm").onsubmit=async e=>{
@@ -402,7 +403,11 @@ select{appearance:auto}
     const {data:admin,error:adminErr}=await db.rpc("is_system_admin",{_user_id:user.id}); isAdmin=!!admin&&!adminErr; show("adminPanel",isAdmin);
     const {data:roles,error:rolesErr}=await db.from("user_roles").select("lab_id,role").eq("user_id",user.id);
     if(rolesErr) throw rolesErr;
-    isLabManager=(roles||[]).some(r=>r.role==="lab_manager");
+    myRolesCache=roles||[];
+    isLabManager=myRolesCache.some(r=>r.role==="lab_manager"||r.role==="pi");
+    const activeLabRole=myRolesCache.filter(r=>r.lab_id===($("labSelect").value||null));
+    const myRoleKey=isAdmin?"myRoleSystemAdmin":activeLabRole.some(r=>r.role==="lab_manager"||r.role==="pi")?"myRoleLabManager":"myRoleLabMember";
+    $("myRoleLabel").textContent=translations[language][myRoleKey];
     const labIds=[...new Set((roles||[]).map(r=>r.lab_id).filter(Boolean))];
     let labQuery=db.from("labs").select("id,name").order("name");
     if(!isAdmin) labQuery=labIds.length?labQuery.in("id",labIds):labQuery.eq("id","00000000-0000-0000-0000-000000000000");
@@ -411,7 +416,7 @@ select{appearance:auto}
     show("invitePanel",isAdmin||isLabManager);
     $("inviteLab").innerHTML=labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join();
     $("inviteRole").innerHTML=isAdmin
-      ? '<option value="lab_member">實驗室成員</option><option value="lab_manager">實驗室管理員</option><option value="pi">PI</option><option value="system_admin">系統管理員</option>'
+      ? '<option value="lab_member">實驗室成員</option><option value="lab_manager">實驗室管理員</option><option value="system_admin">系統管理員</option>'
       : '<option value="lab_member">實驗室成員</option>';
     $("inviteLabField").classList.toggle("hidden",isAdmin&&$("inviteRole").value==="system_admin");
     $("inviteLab").required=!(isAdmin&&$("inviteRole").value==="system_admin");
@@ -435,7 +440,12 @@ select{appearance:auto}
     const unitMap=Object.fromEntries(units.map(u=>[u.id,u.name]));
     $("itemsBody").innerHTML=items?.length?items.map(i=>'<tr><td>'+esc(i.item_name)+'</td><td>'+esc(i.category||"其他")+'</td><td>'+esc(i.quantity)+'</td><td>'+esc(unitMap[i.storage_unit_id]||i.freezer_type)+'</td><td>'+esc(i.layer)+' 層 · '+esc(i.box_row)+esc(i.box_col)+'</td><td>'+esc(new Date(i.updated_at).toLocaleString("zh-TW"))+'</td></tr>').join():'<tr><td colspan="6" class="muted">尚無樣品資料。</td></tr>';
   }
-  $("labSelect").onchange=()=>loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
+  $("labSelect").onchange=()=>{
+    const currentLabRole=(myRolesCache||[]).filter(r=>r.lab_id===$("labSelect").value);
+    const roleKey=isAdmin?"myRoleSystemAdmin":currentLabRole.some(r=>r.role==="lab_manager"||r.role==="pi")?"myRoleLabManager":"myRoleLabMember";
+    $("myRoleLabel").textContent=translations[language][roleKey];
+    loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
+  };
   $("inviteRole").onchange=()=>{
     const noLab=isAdmin&&$("inviteRole").value==="system_admin";
     $("inviteLabField").classList.toggle("hidden",noLab);
@@ -467,8 +477,8 @@ select{appearance:auto}
     e.preventDefault(); if(!isAdmin||!user)return;
     try{
       const {data:lab,error}=await db.from("labs").insert({name:$("labName").value.trim()}).select("id,name").single(); if(error)throw error;
-      const {error:roleErr}=await db.from("user_roles").insert({user_id:user.id,role:"pi",lab_id:lab.id}); if(roleErr)throw roleErr;
-      $("labName").value=""; appMsg("實驗室建立完成，已將你指派為 PI。","ok"); await loadWorkspace();
+      const {error:roleErr}=await db.from("user_roles").insert({user_id:user.id,role:"lab_manager",lab_id:lab.id}); if(roleErr)throw roleErr;
+      $("labName").value=""; appMsg("實驗室建立完成，已將你指派為實驗室管理員。","ok"); await loadWorkspace();
     }catch(err){appMsg(err.message,"error");}
   };
   $("unitForm").onsubmit=async e=>{
