@@ -16,12 +16,16 @@ serve(async (req) => {
     if (authError || !caller) throw new Error("Unauthorized");
 
     const { username, email, password, display_name, role, lab_id } = await req.json();
-    if (!username || !email || !password || !role) throw new Error("Missing required fields");
+    if (!username || !role) throw new Error("Missing required fields");
     const rawUsername = String(username).trim();
-    const normalizedEmail = String(email).trim().toLowerCase();
+    const normalized = rawUsername.toLowerCase();
+    const providedEmail = typeof email === "string" && email.trim().length > 0;
+    const normalizedEmail = providedEmail
+      ? email.trim().toLowerCase()
+      : `${normalized}@accounts.lab.invalid`;
     if (!/^[a-zA-Z0-9._-]{3,32}$/.test(rawUsername)) throw new Error("Invalid username format");
-    if (!normalizedEmail.includes("@") || normalizedEmail.startsWith("@") || !normalizedEmail.split("@")[1]?.includes(".")) throw new Error("Invalid email address");
-    if (String(password).length < 8) throw new Error("Password must be at least 8 characters");
+    if (providedEmail && (!normalizedEmail.includes("@") || normalizedEmail.startsWith("@") || !normalizedEmail.split("@")[1]?.includes("."))) throw new Error("Invalid email address");
+    if (password && String(password).length < 8) throw new Error("Password must be at least 8 characters");
     if (!["system_admin", "lab_manager", "lab_member"].includes(role)) throw new Error("Invalid role");
 
     const { data: isAdmin, error: adminCheckError } = await admin.rpc("is_system_admin", { _user_id: caller.id });
@@ -43,7 +47,7 @@ serve(async (req) => {
     if (userId) {
       const { data: existingAuth, error: existingAuthError } = await admin.auth.admin.getUserById(userId);
       if (existingAuthError) throw existingAuthError;
-      if ((existingAuth.user?.email || "").toLowerCase() !== normalizedEmail) {
+      if (providedEmail && (existingAuth.user?.email || "").toLowerCase() !== normalizedEmail) {
         throw new Error("This username already exists with a different email address.");
       }
       let query = admin.from("user_roles").select("id").eq("user_id", userId).eq("role", role);
@@ -52,6 +56,7 @@ serve(async (req) => {
       if (error) throw error;
       if (existingRole) throw new Error("User already has this role in this lab");
     } else {
+      if (!password || String(password).length < 8) throw new Error("A password of at least 8 characters is required for a new account");
       const { data, error } = await admin.auth.admin.createUser({
         email: normalizedEmail, password, email_confirm: true,
         user_metadata: { username: normalized, display_name: display_name || rawUsername },
