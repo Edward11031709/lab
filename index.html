@@ -90,16 +90,16 @@ select{appearance:auto}
   </section>
   <div id="adminPanel" class="panel hidden" style="margin-bottom:16px">
     <h2>系統管理員｜建立實驗室</h2>
-    <form id="labForm" class="row"><input id="labName" required maxlength="100" placeholder="實驗室名稱"><button type="submit">建立實驗室並指派自己為實驗室管理員</button></form>
+    <form id="labForm" class="row"><input id="labName" required maxlength="100" placeholder="實驗室名稱"><button type="submit">建立實驗室</button></form><p class="small">建立完成後，請由系統管理員在「邀請使用者」中指派該實驗室的管理員。</p>
   </div>
   <div id="invitePanel" class="panel hidden" style="margin-bottom:16px">
     <h2>邀請使用者</h2>
     <p class="small">僅系統管理員與實驗室管理員可建立帳號。實驗室管理員只能邀請一般成員。</p>
     <form id="inviteForm" class="grid">
       <div class="field"><label for="inviteUsername">登入名稱</label><input id="inviteUsername" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" placeholder="3–32 位英數字、句點、底線或連字號"></div>
-      <div class="field"><label for="inviteEmail">電子郵件</label><input id="inviteEmail" type="email" required autocomplete="email" placeholder="name@example.com"></div>
+      <div class="field"><label for="inviteEmail">電子郵件（選填）</label><input id="inviteEmail" type="email" autocomplete="email" placeholder="可留空"><p class="small">不填仍可用帳號登入；忘記密碼的電子郵件重設功能僅適用有填寫 Email 的帳號。</p></div>
       <div class="field"><label for="inviteDisplayName">顯示名稱</label><input id="inviteDisplayName" maxlength="60" placeholder="使用者名稱"></div>
-      <div class="field"><label for="invitePassword">初始密碼</label><input id="invitePassword" type="password" required minlength="8" autocomplete="new-password"></div>
+      <div class="field"><label for="invitePassword">初始密碼（新帳號必填）</label><input id="invitePassword" type="password" minlength="8" autocomplete="new-password" placeholder="新帳號必填；既有帳號可留空"></div>
       <div class="field"><label for="inviteRole">指派角色</label><select id="inviteRole"><option value="lab_member">實驗室成員</option></select></div>
       <div class="field" id="inviteLabField"><label for="inviteLab">所屬實驗室</label><select id="inviteLab" required></select></div>
       <div class="field" style="display:flex;align-items:end"><button type="submit" style="width:100%">建立並指派帳號</button></div>
@@ -107,7 +107,7 @@ select{appearance:auto}
     <div id="inviteMessage" class="notice hidden"></div>
   </div>
   <div class="grid">
-    <section class="panel">
+    <section id="unitManagementPanel" class="panel">
       <h2>新增儲存設備</h2>
       <form id="unitForm">
         <div class="field"><label>設備名稱</label><input id="unitName" required placeholder="例如：-80°C 冰箱 A"></div>
@@ -417,6 +417,7 @@ select{appearance:auto}
     const selectedRoleKey=isAdmin?"myRoleSystemAdmin":selectedLabRole.some(r=>r.role==="lab_manager"||r.role==="pi")?"myRoleLabManager":"myRoleLabMember";
     $("myRoleLabel").textContent=translations[language][selectedRoleKey];
     show("invitePanel",isAdmin||isLabManager);
+    show("unitManagementPanel",isAdmin||isLabManager);
     $("inviteLab").innerHTML=labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join();
     $("inviteRole").innerHTML=isAdmin
       ? '<option value="lab_member">實驗室成員</option><option value="lab_manager">實驗室管理員</option><option value="system_admin">系統管理員</option>'
@@ -463,7 +464,7 @@ select{appearance:auto}
     try{
       const {data,error}=await db.functions.invoke("create-user",{body:{
         username:$("inviteUsername").value.trim(),
-        email:$("inviteEmail").value.trim().toLowerCase(),
+        email:$("inviteEmail").value.trim().toLowerCase()||null,
         password:$("invitePassword").value,
         display_name:$("inviteDisplayName").value.trim()||$("inviteUsername").value.trim(),
         role,lab_id
@@ -480,8 +481,12 @@ select{appearance:auto}
     e.preventDefault(); if(!isAdmin||!user)return;
     try{
       const {data:lab,error}=await db.from("labs").insert({name:$("labName").value.trim()}).select("id,name").single(); if(error)throw error;
-      const {error:roleErr}=await db.from("user_roles").insert({user_id:user.id,role:"lab_manager",lab_id:lab.id}); if(roleErr)throw roleErr;
-      $("labName").value=""; appMsg("實驗室建立完成，已將你指派為實驗室管理員。","ok"); await loadWorkspace();
+      $("labName").value=""; appMsg("實驗室建立完成。請由系統管理員指派該實驗室的管理員。","ok"); await loadWorkspace();
+      $("labSelect").value=lab.id;
+      $("inviteLab").value=lab.id;
+      $("inviteRole").value="lab_manager";
+      $("inviteRole").onchange();
+      $("labSelect").onchange();
     }catch(err){appMsg(err.message,"error");}
   };
   $("unitForm").onsubmit=async e=>{
