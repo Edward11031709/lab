@@ -282,6 +282,7 @@ select{appearance:auto}
     if(password.length<8){msg("authMessage",translations[language].passwordTooShort,"error");return;}
     if(password!==confirm){msg("authMessage",translations[language].passwordMismatch,"error");return;}
     const submit=$("adminSetupForm").querySelector('button[type="submit"]');submit.disabled=true;
+    bootstrapAttempted = true;
     try{
       const {data,error}=await db.auth.signUp({email,password,options:{
         data:{username:"edward",display_name:"Edward",language_preference:"en"},
