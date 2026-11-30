@@ -32,12 +32,27 @@ select{appearance:auto}
 <div class="home-layout" id="homeLayout">
 <section id="auth" class="panel auth-card">
   <form id="authForm">
-    <div class="field"><label for="username" data-i18n="username">使用者名稱</label><input id="username" required minlength="3" maxlength="32" autocomplete="username" pattern="[A-Za-z0-9._-]+" placeholder="Username"></div>
-    <div class="field"><label for="password" data-i18n="password">密碼</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Password"><p id="registrationPasswordHint" class="small hidden" data-i18n="registrationPasswordHint">Use at least 14 characters.</p></div>
-    <div class="field hidden" id="registerConfirmField"><label for="registerPasswordConfirm" data-i18n="confirmPassword">Confirm password</label><input id="registerPasswordConfirm" type="password" minlength="14" autocomplete="new-password"></div>
+    <div class="field"><label for="username" data-i18n="username">Username</label><input id="username" required minlength="3" maxlength="32" autocomplete="username" pattern="[A-Za-z0-9._-]+" placeholder="Username"></div>
+    <div class="field hidden" id="registerEmailField"><label for="registerEmail" data-i18n="emailAddress">Email address</label><input id="registerEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+    <div class="field"><label for="password" data-i18n="password">Password</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Password"></div>
+    <div class="field hidden" id="registerConfirmField"><label for="registerPasswordConfirm" data-i18n="confirmPassword">Confirm password</label><input id="registerPasswordConfirm" type="password" minlength="8" autocomplete="new-password"></div>
     <button id="authSubmit" type="submit" style="width:100%" data-i18n="login">登入</button>
   </form>
+  <form id="forgotForm" class="hidden">
+    <h2 data-i18n="forgotPassword">Forgot password</h2>
+    <p class="small" data-i18n="forgotPasswordHint">Enter the email address linked to your account. We will send a reset link.</p>
+    <div class="field"><label for="forgotEmail" data-i18n="emailAddress">Email address</label><input id="forgotEmail" type="email" required autocomplete="email" placeholder="name@example.com"></div>
+    <button type="submit" style="width:100%" data-i18n="sendResetLink">Send reset link</button>
+    <button id="forgotBack" type="button" class="secondary" style="width:100%;margin-top:10px" data-i18n="backToLogin">Back to sign in</button>
+  </form>
+  <form id="resetForm" class="hidden">
+    <h2 data-i18n="setNewPassword">Set a new password</h2>
+    <div class="field"><label for="resetPassword" data-i18n="newPassword">New password</label><input id="resetPassword" type="password" required minlength="8" autocomplete="new-password"></div>
+    <div class="field"><label for="resetPasswordConfirm" data-i18n="confirmPassword">Confirm new password</label><input id="resetPasswordConfirm" type="password" required minlength="8" autocomplete="new-password"></div>
+    <button type="submit" style="width:100%" data-i18n="updatePassword">Update password</button>
+  </form>
   <button id="authModeToggle" class="secondary" type="button" style="width:100%;margin-top:10px" data-i18n="createAccount">Create account</button>
+  <button id="forgotPasswordButton" class="secondary" type="button" style="width:100%;margin-top:8px" data-i18n="forgotPassword">Forgot password</button>
   <div id="authMessage" class="notice hidden"></div>
 </section>
 </div>
@@ -57,8 +72,8 @@ select{appearance:auto}
         <label data-i18n="changePassword">Change password</label>
         <form id="passwordForm">
           <div class="field"><input id="currentPassword" type="password" required autocomplete="current-password" placeholder="Current password" data-i18n-placeholder="currentPassword"></div>
-          <div class="field"><input id="newPassword" type="password" required minlength="14" autocomplete="new-password" placeholder="New password (14+ characters)" data-i18n-placeholder="newPassword"></div>
-          <div class="field"><input id="confirmPassword" type="password" required minlength="14" autocomplete="new-password" placeholder="Confirm new password" data-i18n-placeholder="confirmPassword"></div>
+          <div class="field"><input id="newPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)" data-i18n-placeholder="newPassword"></div>
+          <div class="field"><input id="confirmPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Confirm new password" data-i18n-placeholder="confirmPassword"></div>
           <button type="submit" data-i18n="updatePassword">Update password</button>
         </form>
         <div id="passwordMessage" class="notice hidden"></div>
@@ -74,6 +89,7 @@ select{appearance:auto}
     <p class="small">僅系統管理員與實驗室管理員可建立帳號。實驗室管理員只能邀請一般成員。</p>
     <form id="inviteForm" class="grid">
       <div class="field"><label for="inviteUsername">登入名稱</label><input id="inviteUsername" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" placeholder="3–32 位英數字、句點、底線或連字號"></div>
+      <div class="field"><label for="inviteEmail">電子郵件</label><input id="inviteEmail" type="email" required autocomplete="email" placeholder="name@example.com"></div>
       <div class="field"><label for="inviteDisplayName">顯示名稱</label><input id="inviteDisplayName" maxlength="60" placeholder="使用者名稱"></div>
       <div class="field"><label for="invitePassword">初始密碼</label><input id="invitePassword" type="password" required minlength="8" autocomplete="new-password"></div>
       <div class="field"><label for="inviteRole">指派角色</label><select id="inviteRole"><option value="lab_member">實驗室成員</option></select></div>
@@ -119,33 +135,40 @@ select{appearance:auto}
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = id => document.getElementById(id);
   let user = null, isAdmin = false, isLabManager = false, labs = [], units = [];
-  const emailFor = name => name.trim().toLowerCase() + "@lab.internal";
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
   const msg = (id,text,type="") => { $(id).textContent=text; $(id).className="notice"+(type?" "+type:""); show(id,true); };
   const clearMsg = id => show(id,false);
   const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const translations = {
     "zh-TW": {
-      username:"帳號",password:"密碼",login:"登入",logout:"登出",
+      username:"帳號",emailAddress:"電子郵件",password:"密碼",login:"登入",logout:"登出",
       createAccount:"建立帳號",register:"建立帳號",signInInstead:"已有帳號？返回登入",
-      registrationPasswordHint:"建立帳號時，密碼至少需要 14 個字元。",registrationComplete:"帳號已建立，請使用帳號與密碼登入。",
-      passwordTooShort:"新密碼至少需要 14 個字元。",passwordMismatch:"兩次輸入的密碼不一致。",
+      forgotPassword:"忘記密碼？",forgotPasswordHint:"輸入帳號綁定的電子郵件，我們會寄送重設連結。",
+      sendResetLink:"寄送重設連結",backToLogin:"返回登入",setNewPassword:"設定新密碼",
+      registrationComplete:"帳號已建立。若收到驗證信，請先完成電子郵件驗證，再登入。",
+      registrationEmailRequired:"建立帳號時必須填寫可收信的電子郵件。",
+      passwordTooShort:"密碼至少需要 8 個字元。",passwordMismatch:"兩次輸入的密碼不一致。",
+      resetEmailSent:"如果此電子郵件已註冊，重設密碼連結將會寄送至該信箱。",
+      resetPasswordSuccess:"密碼已更新，請使用新密碼登入。",
       accountSettings:"帳號設定",languagePreference:"介面語言",languageSavedPerAccount:"語言偏好會儲存在你的帳號中。",
-      changePassword:"修改密碼",currentPassword:"目前密碼",newPassword:"新密碼（至少 14 個字元）",
+      changePassword:"修改密碼",currentPassword:"目前密碼",newPassword:"新密碼（至少 8 個字元）",
       confirmPassword:"再次輸入新密碼",updatePassword:"更新密碼",passwordChanged:"密碼已成功更新。",
-      passwordMismatch:"兩次輸入的新密碼不一致。",passwordReauth:"目前密碼不正確，請重新確認。",
-      languageSaved:"語言偏好已儲存。"
+      passwordReauth:"目前密碼不正確，請重新確認。",languageSaved:"語言偏好已儲存。"
     },
     en: {
-      username:"Username",password:"Password",login:"Sign in",logout:"Sign out",
+      username:"Username",emailAddress:"Email address",password:"Password",login:"Sign in",logout:"Sign out",
       createAccount:"Create account",register:"Create account",signInInstead:"Already have an account? Sign in",
-      registrationPasswordHint:"Registration requires a password of at least 14 characters.",registrationComplete:"Your account has been created. You can now sign in.",
-      passwordTooShort:"Use at least 14 characters for your password.",passwordMismatch:"The passwords do not match.",
+      forgotPassword:"Forgot password?",forgotPasswordHint:"Enter the email address linked to your account. We will send a reset link.",
+      sendResetLink:"Send reset link",backToLogin:"Back to sign in",setNewPassword:"Set a new password",
+      registrationComplete:"Your account has been created. If you receive a verification email, verify your address before signing in.",
+      registrationEmailRequired:"A working email address is required to create an account.",
+      passwordTooShort:"Use at least 8 characters for your password.",passwordMismatch:"The passwords do not match.",
+      resetEmailSent:"If an account exists for this email, a password reset link will be sent.",
+      resetPasswordSuccess:"Your password has been updated. Please sign in with your new password.",
       accountSettings:"Account settings",languagePreference:"Language preference",languageSavedPerAccount:"Your language preference is saved to your account.",
-      changePassword:"Change password",currentPassword:"Current password",newPassword:"New password (14+ characters)",
+      changePassword:"Change password",currentPassword:"Current password",newPassword:"New password (8+ characters)",
       confirmPassword:"Confirm new password",updatePassword:"Update password",passwordChanged:"Your password has been updated.",
-      passwordMismatch:"The new passwords do not match.",passwordReauth:"The current password is incorrect. Please check it and try again.",
-      languageSaved:"Language preference saved."
+      passwordReauth:"The current password is incorrect. Please check it and try again.",languageSaved:"Language preference saved."
     }
   };
   let language = "en";
@@ -167,12 +190,20 @@ select{appearance:auto}
     if (accountLanguage) accountLanguage.value = language;
   }
   function setAuthMode(nextMode) {
-    authMode = nextMode === "register" ? "register" : "login";
+    authMode = ["register","forgot","reset"].includes(nextMode) ? nextMode : "login";
     const registering = authMode === "register";
+    const forgot = authMode === "forgot";
+    const resetting = authMode === "reset";
+    show("authForm", !forgot && !resetting);
+    show("forgotForm", forgot);
+    show("resetForm", resetting);
+    show("authModeToggle", !forgot && !resetting);
+    show("forgotPasswordButton", authMode === "login");
+    show("registerEmailField", registering);
     show("registerConfirmField", registering);
-    show("registrationPasswordHint", registering);
+    $("registerEmail").required = registering;
     $("registerPasswordConfirm").required = registering;
-    $("password").setAttribute("minlength", registering ? "14" : "8");
+    $("password").setAttribute("minlength", "8");
     $("password").setAttribute("autocomplete", registering ? "new-password" : "current-password");
     $("authSubmit").setAttribute("data-i18n", registering ? "register" : "login");
     $("authModeToggle").setAttribute("data-i18n", registering ? "signInInstead" : "createAccount");
@@ -182,28 +213,75 @@ select{appearance:auto}
   applyLanguage("en");
   setAuthMode("login");
   $("authModeToggle").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
+  $("forgotPasswordButton").onclick=()=>setAuthMode("forgot");
+  $("forgotBack").onclick=()=>setAuthMode("login");
   $("authForm").onsubmit=async e=>{
     e.preventDefault(); clearMsg("authMessage"); $("authSubmit").disabled=true;
     const username=$("username").value.trim(), password=$("password").value;
     try{
       if(authMode==="register"){
-        if(password.length<14) throw new Error(translations[language].passwordTooShort);
+        const email=$("registerEmail").value.trim().toLowerCase();
+        if(!email) throw new Error(translations[language].registrationEmailRequired);
+        if(password.length<8) throw new Error(translations[language].passwordTooShort);
         if(password!==$("registerPasswordConfirm").value) throw new Error(translations[language].passwordMismatch);
-        const {data,error}=await db.functions.invoke("register-visitor",{body:{
-          username,password,display_name:username
+        const {data,error}=await db.auth.signUp({email,password,options:{
+          data:{username:username.toLowerCase(),display_name:username},
+          emailRedirectTo:window.location.origin+window.location.pathname
         }});
         if(error) throw error;
-        if(data?.error) throw new Error(data.error);
-        setAuthMode("login");
-        const {error:loginError}=await db.auth.signInWithPassword({email:emailFor(username),password});
-        if(loginError) msg("authMessage",translations[language].registrationComplete,"ok");
+        if(data.session){
+          await loadWorkspace();
+        }else{
+          setAuthMode("login");
+          msg("authMessage",translations[language].registrationComplete,"ok");
+        }
       }else{
-        const {error}=await db.auth.signInWithPassword({email:emailFor(username),password});
-        if(error) throw error;
+        let session;
+        if(username.includes("@")){
+          const {data,error}=await db.auth.signInWithPassword({email:username,password});
+          if(error) throw error;
+          session=data.session;
+        }else{
+          const {data,error}=await db.functions.invoke("username-login",{body:{username,password}});
+          if(error||data?.error) throw new Error(translations[language].loginFailed||"Invalid username or password.");
+          session=data?.session;
+          if(!session) throw new Error("Invalid username or password.");
+          const {error:setError}=await db.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+          if(setError) throw setError;
+        }
+        if(!session) throw new Error("Invalid username or password.");
       }
     }catch(err){
       msg("authMessage",err.message||(language==="en"?"Sign-in or registration failed":"登入或註冊失敗"),"error");
     }finally{$("authSubmit").disabled=false;}
+  };
+  $("forgotForm").onsubmit=async e=>{
+    e.preventDefault(); clearMsg("authMessage");
+    const submit=$("forgotForm").querySelector('button[type="submit"]');submit.disabled=true;
+    try{
+      const email=$("forgotEmail").value.trim().toLowerCase();
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
+      if(error) throw error;
+      msg("authMessage",translations[language].resetEmailSent,"ok");
+    }catch(err){msg("authMessage",err.message||"Could not send reset email.","error");}
+    finally{submit.disabled=false;}
+  };
+  $("resetForm").onsubmit=async e=>{
+    e.preventDefault();clearMsg("authMessage");
+    const next=$("resetPassword").value, confirm=$("resetPasswordConfirm").value;
+    if(next.length<8){msg("authMessage",translations[language].passwordTooShort,"error");return;}
+    if(next!==confirm){msg("authMessage",translations[language].passwordMismatch,"error");return;}
+    const submit=$("resetForm").querySelector('button[type="submit"]');submit.disabled=true;
+    try{
+      const {error}=await db.auth.updateUser({password:next});
+      if(error)throw error;
+      await db.auth.signOut();
+      history.replaceState(null,"",window.location.pathname+window.location.search);
+      $("resetForm").reset();
+      setAuthMode("login");
+      msg("authMessage",translations[language].resetPasswordSuccess,"ok");
+    }catch(err){msg("authMessage",err.message||"Password reset failed.","error");}
+    finally{submit.disabled=false;}
   };
   $("logout").onclick=()=>db.auth.signOut();
   $("accountLanguage").onchange=async e=>{
@@ -226,7 +304,7 @@ select{appearance:auto}
     const currentPassword=$("currentPassword").value;
     const newPassword=$("newPassword").value;
     const confirmPassword=$("confirmPassword").value;
-    if(newPassword.length<14){msg("passwordMessage",translations[language].newPassword,"error");return;}
+    if(newPassword.length<8){msg("passwordMessage",translations[language].passwordTooShort,"error");return;}
     if(newPassword!==confirmPassword){msg("passwordMessage",translations[language].passwordMismatch,"error");return;}
     const submit=$("passwordForm").querySelector('button[type="submit"]');
     submit.disabled=true;
@@ -243,8 +321,14 @@ select{appearance:auto}
     }finally{submit.disabled=false;}
   };
   function appMsg(text,type=""){msg("appMessage",text,type);}
+  const isRecoveryFlow=()=>new URLSearchParams(window.location.hash.replace(/^#/,"")).get("type")==="recovery";
   async function loadWorkspace(){
     const {data:{user:current},error}=await db.auth.getUser(); user=current;
+    if(isRecoveryFlow()){
+      show("homeLayout",true);show("auth",true);show("app",false);show("logout",false);
+      setAuthMode("reset");
+      return;
+    }
     if(error||!user){applyLanguage("en");setAuthMode("login");show("homeLayout",true);show("auth",true);show("app",false);show("logout",false);$("who").textContent="";return;}
     show("homeLayout",false);show("auth",false);show("app",true);show("logout",true);
     const savedLanguage = user.user_metadata?.language_preference;
@@ -298,6 +382,7 @@ select{appearance:auto}
     try{
       const {data,error}=await db.functions.invoke("create-user",{body:{
         username:$("inviteUsername").value.trim(),
+        email:$("inviteEmail").value.trim().toLowerCase(),
         password:$("invitePassword").value,
         display_name:$("inviteDisplayName").value.trim()||$("inviteUsername").value.trim(),
         role,lab_id
