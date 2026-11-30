@@ -16,23 +16,32 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ hashFiles('package.json') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Bun
+        if: ${{ hashFiles('package.json') != '' }}
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - name: Install dependencies
+        if: ${{ hashFiles('package.json') != '' }}
         run: bun install --frozen-lockfile
-      - name: Build
+      - name: Build React app
+        if: ${{ hashFiles('package.json') != '' }}
         run: bun run build
         env:
           VITE_SUPABASE_URL: https://bmwhsjmwqgccyadqphgc.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_a1haMBETBFFiG6CF93rrRw_Vosp1Ua3
-      - name: Add SPA fallback
+      - name: Prepare static starter when full app is not uploaded yet
+        if: ${{ hashFiles('package.json') == '' }}
+        run: |
+          mkdir -p dist
+          cp index.html dist/index.html
+          cp index.html dist/404.html
+      - name: Add SPA fallback for React build
+        if: ${{ hashFiles('package.json') != '' }}
         run: cp dist/index.html dist/404.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
