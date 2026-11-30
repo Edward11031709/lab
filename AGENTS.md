@@ -20,6 +20,9 @@
 - 不得用 mock、localStorage 或前端檢查取代正式資料庫、伺服器授權、RLS、交易、trigger、私有 Storage 或 server-side scheduler。
 - 不得將 service-role/secret key 放入前端、GitHub Pages bundle 或公開 repository。
 - 同一格允許多筆物品；儀器預約允許重疊；低庫存嚴格小於門檻；用完、數量歸零、刪除是不同狀態。
+- 角色只有系統管理員、實驗室管理員、實驗室成員；舊 PI 角色僅為相容性保留，介面視為實驗室管理員。
+- 系統管理員建立實驗室並指派實驗室管理員；實驗室管理員僅能管理所屬實驗室、建立成員及管理設備。
+- 建立帳號時 Email 選填；未填者使用內部不可收信的 Auth email 身分，僅能以 username/password 登入，不能透過 Email 忘記密碼。
 - 新站目前使用全新 Supabase 資料；未經使用者要求不得匯入、覆寫或清理舊資料。
 - 未完成實際測試的功能不得標示完成；編譯成功不等於功能驗收完成。
 
