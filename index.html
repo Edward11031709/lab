@@ -51,6 +51,14 @@ select{appearance:auto}
     <div class="field"><label for="resetPasswordConfirm" data-i18n="confirmPassword">Confirm new password</label><input id="resetPasswordConfirm" type="password" required minlength="8" autocomplete="new-password"></div>
     <button type="submit" style="width:100%" data-i18n="updatePassword">Update password</button>
   </form>
+  <form id="adminSetupForm" class="hidden">
+    <h2 data-i18n="firstAdminSetup">First administrator setup</h2>
+    <p class="small" data-i18n="firstAdminHint">Create the initial system administrator account. Use an email address you can access.</p>
+    <div class="field"><label for="adminSetupEmail" data-i18n="emailAddress">Email address</label><input id="adminSetupEmail" type="email" required autocomplete="email" placeholder="name@example.com"></div>
+    <div class="field"><label for="adminSetupPassword" data-i18n="password">Password</label><input id="adminSetupPassword" type="password" required minlength="8" autocomplete="new-password"></div>
+    <div class="field"><label for="adminSetupConfirm" data-i18n="confirmPassword">Confirm password</label><input id="adminSetupConfirm" type="password" required minlength="8" autocomplete="new-password"></div>
+    <button type="submit" style="width:100%" data-i18n="createAdminAccount">Create administrator account</button>
+  </form>
   <button id="authModeToggle" class="secondary" type="button" style="width:100%;margin-top:10px" data-i18n="createAccount">Create account</button>
   <button id="forgotPasswordButton" class="secondary" type="button" style="width:100%;margin-top:8px" data-i18n="forgotPassword">Forgot password</button>
   <div id="authMessage" class="notice hidden"></div>
@@ -135,8 +143,6 @@ select{appearance:auto}
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = id => document.getElementById(id);
   let user = null, isAdmin = false, isLabManager = false, labs = [], units = [];
-  let bootstrapNotice = "";
-  let bootstrapAttempted = false;
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
   const msg = (id,text,type="") => { $(id).textContent=text; $(id).className="notice"+(type?" "+type:""); show(id,true); };
   const clearMsg = id => show(id,false);
@@ -147,6 +153,8 @@ select{appearance:auto}
       createAccount:"建立帳號",register:"建立帳號",signInInstead:"已有帳號？返回登入",
       forgotPassword:"忘記密碼？",forgotPasswordHint:"輸入帳號綁定的電子郵件，我們會寄送重設連結。",
       sendResetLink:"寄送重設連結",backToLogin:"返回登入",setNewPassword:"設定新密碼",
+      firstAdminSetup:"首次系統管理員設定",firstAdminHint:"建立第一位系統管理員帳號，請使用可收信的電子郵件。",
+      createAdminAccount:"建立管理員帳號",reservedAdminUsername:"edward 是保留給首次系統管理員的帳號，請使用專用初始化連結。",
       registrationComplete:"帳號已建立。若收到驗證信，請先完成電子郵件驗證，再登入。",
       registrationEmailRequired:"建立帳號時必須填寫可收信的電子郵件。",
       passwordTooShort:"密碼至少需要 8 個字元。",passwordMismatch:"兩次輸入的密碼不一致。",
@@ -162,6 +170,8 @@ select{appearance:auto}
       createAccount:"Create account",register:"Create account",signInInstead:"Already have an account? Sign in",
       forgotPassword:"Forgot password?",forgotPasswordHint:"Enter the email address linked to your account. We will send a reset link.",
       sendResetLink:"Send reset link",backToLogin:"Back to sign in",setNewPassword:"Set a new password",
+      firstAdminSetup:"First administrator setup",firstAdminHint:"Create the initial system administrator account using an email address you can access.",
+      createAdminAccount:"Create administrator account",reservedAdminUsername:"The username edward is reserved for the initial administrator. Use the private setup link instead.",
       registrationComplete:"Your account has been created. If you receive a verification email, verify your address before signing in.",
       registrationEmailRequired:"A working email address is required to create an account.",
       passwordTooShort:"Use at least 8 characters for your password.",passwordMismatch:"The passwords do not match.",
@@ -196,10 +206,12 @@ select{appearance:auto}
     const registering = authMode === "register";
     const forgot = authMode === "forgot";
     const resetting = authMode === "reset";
-    show("authForm", !forgot && !resetting);
+    const bootstrapping = authMode === "bootstrap";
+    show("authForm", !forgot && !resetting && !bootstrapping);
     show("forgotForm", forgot);
     show("resetForm", resetting);
-    show("authModeToggle", !forgot && !resetting);
+    show("adminSetupForm", bootstrapping);
+    show("authModeToggle", !forgot && !resetting && !bootstrapping);
     show("forgotPasswordButton", authMode === "login");
     show("registerEmailField", registering);
     show("registerConfirmField", registering);
@@ -213,7 +225,7 @@ select{appearance:auto}
     clearMsg("authMessage");
   }
   applyLanguage("en");
-  setAuthMode("login");
+  setAuthMode(new URLSearchParams(window.location.search).has("admin-setup") ? "bootstrap" : "login");
   $("authModeToggle").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
   $("forgotPasswordButton").onclick=()=>setAuthMode("forgot");
   $("forgotBack").onclick=()=>setAuthMode("login");
@@ -223,6 +235,7 @@ select{appearance:auto}
     try{
       if(authMode==="register"){
         const email=$("registerEmail").value.trim().toLowerCase();
+        if(username.toLowerCase()==="edward") throw new Error(translations[language].reservedAdminUsername);
         if(!email) throw new Error(translations[language].registrationEmailRequired);
         if(password.length<8) throw new Error(translations[language].passwordTooShort);
         if(password!==$("registerPasswordConfirm").value) throw new Error(translations[language].passwordMismatch);
@@ -256,6 +269,30 @@ select{appearance:auto}
     }catch(err){
       msg("authMessage",err.message||(language==="en"?"Sign-in or registration failed":"登入或註冊失敗"),"error");
     }finally{$("authSubmit").disabled=false;}
+  };
+  $("adminSetupForm").onsubmit=async e=>{
+    e.preventDefault();clearMsg("authMessage");
+    const token=new URLSearchParams(window.location.search).get("admin-setup");
+    const email=$("adminSetupEmail").value.trim().toLowerCase();
+    const password=$("adminSetupPassword").value;
+    const confirm=$("adminSetupConfirm").value;
+    if(!token){msg("authMessage","Invalid first-admin setup link.","error");return;}
+    if(password.length<8){msg("authMessage",translations[language].passwordTooShort,"error");return;}
+    if(password!==confirm){msg("authMessage",translations[language].passwordMismatch,"error");return;}
+    const submit=$("adminSetupForm").querySelector('button[type="submit"]');submit.disabled=true;
+    try{
+      const {data,error}=await db.functions.invoke("bootstrap-first-admin",{body:{token,email,password}});
+      if(error||data?.error)throw new Error(data?.error||error?.message||"Administrator setup failed.");
+      history.replaceState(null,"",window.location.pathname);
+      if(data?.session){
+        const {error:setError}=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+        if(setError)throw setError;
+      }else{
+        setAuthMode("login");
+        msg("authMessage","Administrator created. Please sign in.","ok");
+      }
+    }catch(err){msg("authMessage",err.message||"Administrator setup failed.","error");}
+    finally{submit.disabled=false;}
   };
   $("forgotForm").onsubmit=async e=>{
     e.preventDefault(); clearMsg("authMessage");
@@ -335,17 +372,6 @@ select{appearance:auto}
     show("homeLayout",false);show("auth",false);show("app",true);show("logout",true);
     const savedLanguage = user.user_metadata?.language_preference;
     applyLanguage(savedLanguage === "zh-TW" ? "zh-TW" : "en");
-    const setupToken = new URLSearchParams(window.location.search).get("admin-setup");
-    if (setupToken && !bootstrapAttempted) {
-      bootstrapAttempted = true;
-      const {data:setupData,error:setupError}=await db.functions.invoke("bootstrap-first-admin",{body:{token:setupToken}});
-      history.replaceState(null,"",window.location.pathname+window.location.hash);
-      if (setupError || setupData?.error) {
-        bootstrapNotice = setupData?.error || setupError?.message || "First administrator setup failed.";
-      } else {
-        bootstrapNotice = language==="en" ? "Your account is now the system administrator." : "此帳號已取得系統管理員權限。";
-      }
-    }
     const {data:profile}=await db.from("profiles").select("display_name,username").eq("user_id",user.id).maybeSingle();
     $("who").textContent=profile?.display_name||profile?.username||user.email||"";
     $("welcome").textContent="歡迎，"+(profile?.display_name||profile?.username||"使用者");
@@ -365,8 +391,6 @@ select{appearance:auto}
       : '<option value="lab_member">實驗室成員</option>';
     $("inviteLabField").classList.toggle("hidden",isAdmin&&$("inviteRole").value==="system_admin");
     $("inviteLab").required=!(isAdmin&&$("inviteRole").value==="system_admin");
-    if (bootstrapNotice) appMsg(bootstrapNotice, bootstrapNotice.includes("system administrator") || bootstrapNotice.includes("系統管理員") ? "ok" : "error");
-    bootstrapNotice = "";
     if(!labs.length&&!isAdmin) appMsg(language==="en"?"Your account is active, but it has not been assigned to a lab yet. Ask a system administrator or PI for access.":"帳號已建立，但尚未被指派到實驗室。請聯繫系統管理員或 PI。");
     await loadUnitsAndItems();
   }
