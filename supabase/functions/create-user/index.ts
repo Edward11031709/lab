@@ -25,10 +25,10 @@ serve(async (req) => {
     const { data: isAdmin, error: adminCheckError } = await admin.rpc("is_system_admin", { _user_id: caller.id });
     if (adminCheckError) throw adminCheckError;
     if (!isAdmin) {
-      if (!lab_id || role === "system_admin" || role === "pi") throw new Error("Forbidden");
-      const { data: isPi } = await admin.rpc("has_lab_role", { _user_id: caller.id, _lab_id: lab_id, _roles: ["pi"] });
-      const { data: isManager } = await admin.rpc("has_lab_role", { _user_id: caller.id, _lab_id: lab_id, _roles: ["lab_manager"] });
-      if (isPi ? !["lab_manager", "lab_member"].includes(role) : (!isManager || role !== "lab_member")) throw new Error("Forbidden");
+      if (!lab_id || role !== "lab_member") throw new Error("Forbidden");
+      const { data: isManager, error: managerCheckError } = await admin.rpc("has_lab_role", { _user_id: caller.id, _lab_id: lab_id, _roles: ["lab_manager"] });
+      if (managerCheckError) throw managerCheckError;
+      if (!isManager) throw new Error("Forbidden");
     } else if (role !== "system_admin" && !lab_id) {
       throw new Error("Lab role requires lab_id");
     }
