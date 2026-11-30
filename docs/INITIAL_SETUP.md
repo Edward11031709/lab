@@ -23,17 +23,19 @@
 
 第一位管理員帳號固定使用 username `edward`：
 
-1. 依照上面的網站註冊流程，使用 username `edward` 和自己的真實 Email 建立帳號。
-2. 完成電子郵件驗證並登入。
-3. 開啟專案負責人取得的一次性管理員初始化連結。網站會驗證登入者為 `edward`，並以一次性 token 原子地指派 `system_admin`。
-4. 初始化連結只能使用一次；不會將 token 放在公開原始碼中。
+1. 開啟專案負責人提供的一次性管理員初始化連結。
+2. 在頁面輸入自己的真實 Email、初始密碼及確認密碼，網站會建立 username 為 `edward` 的帳號。
+3. 若 Auth 要求 Email 驗證，先完成驗證，再於同一個初始化連結頁面登入 `edward`；登入後網站會自動完成管理員啟用。
+4. 初始化連結只能使用一次，token 不會放在公開原始碼中。
 5. 登入後即可在 Account settings 更改自己的密碼。
+
+一般使用者自助註冊不能使用保留帳號名稱 `edward`。
 
 ## 後端帳號流程
 
 - `username-login`：以 username 安全解析 Auth 帳號並驗證密碼，不回傳使用者 Email。
 - `create-user`：僅現有 system_admin 或符合條件的 lab_manager 可建立並指派帳號；受邀帳號需提供真實 Email。
-- `bootstrap-first-admin`：僅允許 username 為 `edward` 的已登入帳號，使用一次性 token 初始化第一位 system_admin。
+- `bootstrap-first-admin`：使用一次性 token、網站建立帳號流程及資料庫原子 claim，建立第一位 username 為 `edward` 的 system_admin。
 - `register-visitor`：舊版封鎖註冊的端點，不再由首頁註冊流程呼叫。
 - `claim_first_admin`：資料庫端原子消耗一次性 token，且僅在尚無 system_admin 時指派第一位管理員。
 
