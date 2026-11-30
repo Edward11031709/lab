@@ -13,10 +13,10 @@
 
 | 模組 | 原版功能範圍 | 新站驗收重點 | 狀態 |
 |---|---|---|---|
-| 帳號與登入 | username/password、訪客申請、受控建立帳號、個人顯示名稱與密碼設定 | 不要求真實 email；內部 email 映射；登入後可修改密碼（重新驗證目前密碼，Supabase Auth updateUser）；未核准帳號不能讀業務資料 | 部分實作待驗收（初始管理員帳號尚未建立） |
-| 角色與多實驗室 | 系統管理員、實驗室管理員、實驗室成員；依 lab 隔離 | UI 僅顯示三種角色；舊 PI 角色在介面視為實驗室管理員；角色標示只顯示於本人帳號設定；RLS 禁止同實驗室成員互看角色 | 已實作待驗收（Edward 已為 system_admin；需以不同帳號實測角色標示隔離） |
+| 帳號與登入 | username/password、受控建立帳號、個人顯示名稱與密碼設定 | Email 選填；未填者使用內部不可收信 email，username/password 登入；有填 Email 才能使用郵件忘記密碼；登入後可修改密碼 | 已實作待驗收（需測試無 Email 帳號建立與登入） |
+| 角色與多實驗室 | 系統管理員、實驗室管理員、實驗室成員；依 lab 隔離 | 系統管理員建立 lab 並指派 manager；manager 只管理所屬 lab、可新增成員與設備；PI 不再是前台角色；角色標示只顯示本人 | 已實作待驗收（Edward 已為 system_admin；需測試新 lab 指派 manager 及 manager/member 權限） |
 | 首頁 Dashboard | 個人庫存、到期／低庫存、近期提醒與摘要 | 保留原有資訊與提醒條件 | 待重建 |
-| 實驗室管理 | 建立／管理 lab、核准訪客、指派成員與角色 | PI/manager 權限範圍一致 | 待重建 |
+| 實驗室管理 | 系統管理員建立 lab 並指派 manager；manager 管理 lab、建立成員、管理設備 | Manager 不需 PI 參與；manager 權限限於所屬 lab | 已實作待驗收（RLS 已核對 storage_units、instruments、rack_boxes、storage_zones 的 manager policy） |
 | 儲存設備 | 4°C、-20°C、-80°C、大／小液氮桶；設備自訂層架、格位 | 保留各設備預設與特殊規則、動態配置 | 待重建 |
 | 位置與紙盒 | 4°C 20 區、散放、獨立盒；-20/-80 紙盒；液氮架層 | 位置驗證在資料庫端執行，保留 standalone box 規則 | 待重建 |
 | 樣品庫存 | 完整欄位、分類、數量、低庫存、到期、用完狀態 | 同一格可多物品；取用一支、用完、刪除彼此區分 | 待重建 |
