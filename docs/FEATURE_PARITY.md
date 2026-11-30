@@ -13,7 +13,7 @@
 
 | 模組 | 原版功能範圍 | 新站驗收重點 | 狀態 |
 |---|---|---|---|
-| 帳號與登入 | username/password、訪客申請、受控建立帳號、個人顯示名稱與密碼設定 | 不要求真實 email；內部 email 映射；未核准帳號不能讀業務資料 | 待重建 |
+| 帳號與登入 | username/password、訪客申請、受控建立帳號、個人顯示名稱與密碼設定 | 不要求真實 email；內部 email 映射；登入後可修改密碼（重新驗證目前密碼，Supabase Auth updateUser）；未核准帳號不能讀業務資料 | 部分實作待驗收（初始管理員帳號尚未建立） |
 | 角色與多實驗室 | system_admin、PI、lab_manager、lab_member、訪客；依 lab 隔離 | UI 與 API 雙重授權；不能跨 lab；不能自行升權 | 待重建 |
 | 首頁 Dashboard | 個人庫存、到期／低庫存、近期提醒與摘要 | 保留原有資訊與提醒條件 | 待重建 |
 | 實驗室管理 | 建立／管理 lab、核准訪客、指派成員與角色 | PI/manager 權限範圍一致 | 待重建 |
@@ -33,7 +33,7 @@
 | 操作復原 | operation history、原子批次 undo、stale state 與授權檢查 | 只傳 operation_key；伺服器重驗快照、角色與位置 | 待重建 |
 | 私有每週備份 | 每 lab Excel、分頁讀取、84 天保留、下載稽核 | private bucket、job token、server-side 記錄下載 | 待重建 |
 | 訪客清理與排程 | 超過 30 天且無角色的訪客清理；每週備份 | 可信註冊標記、刪前重查角色、真實 scheduler | 待重建 |
-| 語系與主題 | 繁體中文／英文、深色／淺色 | 全頁完整翻譯與偏好保存 | 待重建 |
+| 語系與主題 | 繁體中文／英文、深色／淺色 | 全頁完整翻譯與偏好保存 | 部分實作待驗收（登入後語言偏好已存於 Supabase Auth user_metadata；完整頁面翻譯與主題仍待重建） |
 | 響應式與狀態 | 手機格位、可捲 dialog、loading/error/empty/disabled/success | 桌面／手機、雙語、雙主題驗收 | 待重建 |
 
 ## 重要原版行為不可擅自改變
