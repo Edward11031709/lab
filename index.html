@@ -136,6 +136,7 @@ select{appearance:auto}
   const $ = id => document.getElementById(id);
   let user = null, isAdmin = false, isLabManager = false, labs = [], units = [];
   let bootstrapNotice = "";
+  let bootstrapAttempted = false;
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
   const msg = (id,text,type="") => { $(id).textContent=text; $(id).className="notice"+(type?" "+type:""); show(id,true); };
   const clearMsg = id => show(id,false);
@@ -335,7 +336,8 @@ select{appearance:auto}
     const savedLanguage = user.user_metadata?.language_preference;
     applyLanguage(savedLanguage === "zh-TW" ? "zh-TW" : "en");
     const setupToken = new URLSearchParams(window.location.search).get("admin-setup");
-    if (setupToken) {
+    if (setupToken && !bootstrapAttempted) {
+      bootstrapAttempted = true;
       const {data:setupData,error:setupError}=await db.functions.invoke("bootstrap-first-admin",{body:{token:setupToken}});
       history.replaceState(null,"",window.location.pathname+window.location.hash);
       if (setupError || setupData?.error) {
