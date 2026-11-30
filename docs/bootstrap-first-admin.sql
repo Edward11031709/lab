@@ -12,8 +12,14 @@ BEGIN
     RAISE EXCEPTION 'No profile found for that username';
   END IF;
 
-  INSERT INTO public.user_roles (user_id, role, lab_id)
-  VALUES (target_user_id, 'system_admin'::public.app_role, NULL)
-  ON CONFLICT (user_id, role, lab_id) DO NOTHING;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = target_user_id
+      AND role = 'system_admin'::public.app_role
+      AND lab_id IS NULL
+  ) THEN
+    INSERT INTO public.user_roles (user_id, role, lab_id)
+    VALUES (target_user_id, 'system_admin'::public.app_role, NULL);
+  END IF;
 END;
 $$;
