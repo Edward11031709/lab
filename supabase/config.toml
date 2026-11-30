@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.username-login]
 verify_jwt = false
+
+[functions.bootstrap-first-admin]
+verify_jwt = true
