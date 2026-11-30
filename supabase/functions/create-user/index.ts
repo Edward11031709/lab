@@ -22,7 +22,7 @@ serve(async (req) => {
     if (!/^[a-zA-Z0-9._-]{3,32}$/.test(rawUsername)) throw new Error("Invalid username format");
     if (!normalizedEmail.includes("@") || normalizedEmail.startsWith("@") || !normalizedEmail.split("@")[1]?.includes(".")) throw new Error("Invalid email address");
     if (String(password).length < 8) throw new Error("Password must be at least 8 characters");
-    if (!["system_admin", "pi", "lab_manager", "lab_member"].includes(role)) throw new Error("Invalid role");
+    if (!["system_admin", "lab_manager", "lab_member"].includes(role)) throw new Error("Invalid role");
 
     const { data: isAdmin, error: adminCheckError } = await admin.rpc("is_system_admin", { _user_id: caller.id });
     if (adminCheckError) throw adminCheckError;
