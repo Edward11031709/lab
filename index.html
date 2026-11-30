@@ -413,6 +413,9 @@ select{appearance:auto}
     if(!isAdmin) labQuery=labIds.length?labQuery.in("id",labIds):labQuery.eq("id","00000000-0000-0000-0000-000000000000");
     const {data:labRows,error:labErr}=await labQuery; if(labErr) throw labErr; labs=labRows||[];
     $("labSelect").innerHTML=labs.length?labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join():'<option value="">尚未加入實驗室</option>';
+    const selectedLabRole=myRolesCache.filter(r=>r.lab_id===$("labSelect").value);
+    const selectedRoleKey=isAdmin?"myRoleSystemAdmin":selectedLabRole.some(r=>r.role==="lab_manager"||r.role==="pi")?"myRoleLabManager":"myRoleLabMember";
+    $("myRoleLabel").textContent=translations[language][selectedRoleKey];
     show("invitePanel",isAdmin||isLabManager);
     $("inviteLab").innerHTML=labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join();
     $("inviteRole").innerHTML=isAdmin
