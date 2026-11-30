@@ -295,12 +295,16 @@ select{appearance:auto}
         history.replaceState(null,"",window.location.pathname);
         await loadWorkspace();
       }else{
+        bootstrapAttempted = false;
         setAuthMode("login");
         msg("authMessage",language==="en"
           ?"Account created or already registered. Verify your email if requested, sign in as edward, then reopen this setup link to finish administrator activation."
           :"帳號已建立或已存在。若收到驗證信請先完成驗證，再以 edward 登入，並重新開啟此初始化連結完成管理員啟用。","ok");
       }
-    }catch(err){msg("authMessage",err.message||"Administrator setup failed.","error");}
+    }catch(err){
+      bootstrapAttempted = false;
+      msg("authMessage",err.message||"Administrator setup failed.","error");
+    }
     finally{submit.disabled=false;}
   };
   $("forgotForm").onsubmit=async e=>{
