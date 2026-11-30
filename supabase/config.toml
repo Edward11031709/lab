@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.weekly-backup]
 verify_jwt = false
+
+[functions.username-login]
+verify_jwt = false
