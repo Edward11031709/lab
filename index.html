@@ -135,6 +135,7 @@ select{appearance:auto}
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = id => document.getElementById(id);
   let user = null, isAdmin = false, isLabManager = false, labs = [], units = [];
+  let bootstrapNotice = "";
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
   const msg = (id,text,type="") => { $(id).textContent=text; $(id).className="notice"+(type?" "+type:""); show(id,true); };
   const clearMsg = id => show(id,false);
@@ -333,6 +334,16 @@ select{appearance:auto}
     show("homeLayout",false);show("auth",false);show("app",true);show("logout",true);
     const savedLanguage = user.user_metadata?.language_preference;
     applyLanguage(savedLanguage === "zh-TW" ? "zh-TW" : "en");
+    const setupToken = new URLSearchParams(window.location.search).get("admin-setup");
+    if (setupToken) {
+      const {data:setupData,error:setupError}=await db.functions.invoke("bootstrap-first-admin",{body:{token:setupToken}});
+      history.replaceState(null,"",window.location.pathname+window.location.hash);
+      if (setupError || setupData?.error) {
+        bootstrapNotice = setupData?.error || setupError?.message || "First administrator setup failed.";
+      } else {
+        bootstrapNotice = language==="en" ? "Your account is now the system administrator." : "此帳號已取得系統管理員權限。";
+      }
+    }
     const {data:profile}=await db.from("profiles").select("display_name,username").eq("user_id",user.id).maybeSingle();
     $("who").textContent=profile?.display_name||profile?.username||user.email||"";
     $("welcome").textContent="歡迎，"+(profile?.display_name||profile?.username||"使用者");
@@ -352,6 +363,8 @@ select{appearance:auto}
       : '<option value="lab_member">實驗室成員</option>';
     $("inviteLabField").classList.toggle("hidden",isAdmin&&$("inviteRole").value==="system_admin");
     $("inviteLab").required=!(isAdmin&&$("inviteRole").value==="system_admin");
+    if (bootstrapNotice) appMsg(bootstrapNotice, bootstrapNotice.includes("system administrator") || bootstrapNotice.includes("系統管理員") ? "ok" : "error");
+    bootstrapNotice = "";
     if(!labs.length&&!isAdmin) appMsg(language==="en"?"Your account is active, but it has not been assigned to a lab yet. Ask a system administrator or PI for access.":"帳號已建立，但尚未被指派到實驗室。請聯繫系統管理員或 PI。");
     await loadUnitsAndItems();
   }
