@@ -1,0 +1,13 @@
+project_id = "bmwhsjmwqgccyadqphgc"
+
+[functions.register-visitor]
+verify_jwt = false
+
+[functions.create-user]
+verify_jwt = true
+
+[functions.cleanup-guests]
+verify_jwt = false
+
+[functions.weekly-backup]
+verify_jwt = false
