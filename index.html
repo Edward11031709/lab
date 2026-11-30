@@ -133,7 +133,7 @@ select{appearance:auto}
     const {data:unitRows,error}=await db.from("storage_units").select("id,name,unit_type,layer_count").eq("lab_id",labId).order("name");
     if(error) throw error; units=unitRows||[];
     $("unitSelect").innerHTML=units.map(u=>'<option value="'+esc(u.id)+'" data-type="'+esc(u.unit_type)+'">'+esc(u.name)+'</option>').join();
-    const {data:items,error:itemErr}=await db.from("freezer_items").select("id,item_name,category,quantity,freezer_type,box_row,box_col,layer,updated_at").eq("lab_id",labId).eq("is_used_up",false).order("updated_at",{ascending:false}).limit(100);
+    const {data:items,error:itemErr}=await db.from("freezer_items").select("id,item_name,category,quantity,freezer_type,storage_unit_id,box_row,box_col,layer,updated_at").eq("lab_id",labId).eq("is_used_up",false).order("updated_at",{ascending:false}).limit(100);
     if(itemErr) throw itemErr;
     const unitMap=Object.fromEntries(units.map(u=>[u.id,u.name]));
     $("itemsBody").innerHTML=items?.length?items.map(i=>'<tr><td>'+esc(i.item_name)+'</td><td>'+esc(i.category||"其他")+'</td><td>'+esc(i.quantity)+'</td><td>'+esc(unitMap[i.storage_unit_id]||i.freezer_type)+'</td><td>'+esc(i.layer)+' 層 · '+esc(i.box_row)+esc(i.box_col)+'</td><td>'+esc(new Date(i.updated_at).toLocaleString("zh-TW"))+'</td></tr>').join():'<tr><td colspan="6" class="muted">尚無樣品資料。</td></tr>';
