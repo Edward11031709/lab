@@ -33,9 +33,11 @@ select{appearance:auto}
 <section id="auth" class="panel auth-card">
   <form id="authForm">
     <div class="field"><label for="username" data-i18n="username">使用者名稱</label><input id="username" required minlength="3" maxlength="32" autocomplete="username" pattern="[A-Za-z0-9._-]+" placeholder="Username"></div>
-    <div class="field"><label for="password" data-i18n="password">密碼</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Password"></div>
+    <div class="field"><label for="password" data-i18n="password">密碼</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Password"><p id="registrationPasswordHint" class="small hidden" data-i18n="registrationPasswordHint">Use at least 14 characters.</p></div>
+    <div class="field hidden" id="registerConfirmField"><label for="registerPasswordConfirm" data-i18n="confirmPassword">Confirm password</label><input id="registerPasswordConfirm" type="password" minlength="14" autocomplete="new-password"></div>
     <button id="authSubmit" type="submit" style="width:100%" data-i18n="login">登入</button>
   </form>
+  <button id="authModeToggle" class="secondary" type="button" style="width:100%;margin-top:10px" data-i18n="createAccount">Create account</button>
   <div id="authMessage" class="notice hidden"></div>
 </section>
 </div>
@@ -125,6 +127,9 @@ select{appearance:auto}
   const translations = {
     "zh-TW": {
       username:"帳號",password:"密碼",login:"登入",logout:"登出",
+      createAccount:"建立帳號",register:"建立帳號",signInInstead:"已有帳號？返回登入",
+      registrationPasswordHint:"建立帳號時，密碼至少需要 14 個字元。",registrationComplete:"帳號已建立，請使用帳號與密碼登入。",
+      passwordTooShort:"新密碼至少需要 14 個字元。",passwordMismatch:"兩次輸入的密碼不一致。",
       accountSettings:"帳號設定",languagePreference:"介面語言",languageSavedPerAccount:"語言偏好會儲存在你的帳號中。",
       changePassword:"修改密碼",currentPassword:"目前密碼",newPassword:"新密碼（至少 14 個字元）",
       confirmPassword:"再次輸入新密碼",updatePassword:"更新密碼",passwordChanged:"密碼已成功更新。",
@@ -133,6 +138,9 @@ select{appearance:auto}
     },
     en: {
       username:"Username",password:"Password",login:"Sign in",logout:"Sign out",
+      createAccount:"Create account",register:"Create account",signInInstead:"Already have an account? Sign in",
+      registrationPasswordHint:"Registration requires a password of at least 14 characters.",registrationComplete:"Your account has been created. You can now sign in.",
+      passwordTooShort:"Use at least 14 characters for your password.",passwordMismatch:"The passwords do not match.",
       accountSettings:"Account settings",languagePreference:"Language preference",languageSavedPerAccount:"Your language preference is saved to your account.",
       changePassword:"Change password",currentPassword:"Current password",newPassword:"New password (14+ characters)",
       confirmPassword:"Confirm new password",updatePassword:"Update password",passwordChanged:"Your password has been updated.",
@@ -141,6 +149,7 @@ select{appearance:auto}
     }
   };
   let language = "en";
+  let authMode = "login";
   function applyLanguage(next) {
     language = next === "zh-TW" ? "zh-TW" : "en";
     document.documentElement.lang = language === "en" ? "en" : "zh-Hant";
@@ -157,14 +166,44 @@ select{appearance:auto}
     const accountLanguage = $("accountLanguage");
     if (accountLanguage) accountLanguage.value = language;
   }
+  function setAuthMode(nextMode) {
+    authMode = nextMode === "register" ? "register" : "login";
+    const registering = authMode === "register";
+    show("registerConfirmField", registering);
+    show("registrationPasswordHint", registering);
+    $("registerPasswordConfirm").required = registering;
+    $("password").setAttribute("minlength", registering ? "14" : "8");
+    $("password").setAttribute("autocomplete", registering ? "new-password" : "current-password");
+    $("authSubmit").setAttribute("data-i18n", registering ? "register" : "login");
+    $("authModeToggle").setAttribute("data-i18n", registering ? "signInInstead" : "createAccount");
+    applyLanguage(language);
+    clearMsg("authMessage");
+  }
   applyLanguage("en");
+  setAuthMode("login");
+  $("authModeToggle").onclick=()=>setAuthMode(authMode==="login"?"register":"login");
   $("authForm").onsubmit=async e=>{
     e.preventDefault(); clearMsg("authMessage"); $("authSubmit").disabled=true;
     const username=$("username").value.trim(), password=$("password").value;
     try{
-      const {error}=await db.auth.signInWithPassword({email:emailFor(username),password}); if(error) throw error;
-    }catch(err){msg("authMessage",err.message||(language==="en"?"Sign-in failed":"登入失敗"),"error");}
-    finally{$("authSubmit").disabled=false;}
+      if(authMode==="register"){
+        if(password.length<14) throw new Error(translations[language].passwordTooShort);
+        if(password!==$("registerPasswordConfirm").value) throw new Error(translations[language].passwordMismatch);
+        const {data,error}=await db.functions.invoke("register-visitor",{body:{
+          username,password,display_name:username
+        }});
+        if(error) throw error;
+        if(data?.error) throw new Error(data.error);
+        setAuthMode("login");
+        const {error:loginError}=await db.auth.signInWithPassword({email:emailFor(username),password});
+        if(loginError) msg("authMessage",translations[language].registrationComplete,"ok");
+      }else{
+        const {error}=await db.auth.signInWithPassword({email:emailFor(username),password});
+        if(error) throw error;
+      }
+    }catch(err){
+      msg("authMessage",err.message||(language==="en"?"Sign-in or registration failed":"登入或註冊失敗"),"error");
+    }finally{$("authSubmit").disabled=false;}
   };
   $("logout").onclick=()=>db.auth.signOut();
   $("accountLanguage").onchange=async e=>{
@@ -206,7 +245,7 @@ select{appearance:auto}
   function appMsg(text,type=""){msg("appMessage",text,type);}
   async function loadWorkspace(){
     const {data:{user:current},error}=await db.auth.getUser(); user=current;
-    if(error||!user){applyLanguage("en");show("homeLayout",true);show("auth",true);show("app",false);show("logout",false);$("who").textContent="";return;}
+    if(error||!user){applyLanguage("en");setAuthMode("login");show("homeLayout",true);show("auth",true);show("app",false);show("logout",false);$("who").textContent="";return;}
     show("homeLayout",false);show("auth",false);show("app",true);show("logout",true);
     const savedLanguage = user.user_metadata?.language_preference;
     applyLanguage(savedLanguage === "zh-TW" ? "zh-TW" : "en");
@@ -229,7 +268,7 @@ select{appearance:auto}
       : '<option value="lab_member">實驗室成員</option>';
     $("inviteLabField").classList.toggle("hidden",isAdmin&&$("inviteRole").value==="system_admin");
     $("inviteLab").required=!(isAdmin&&$("inviteRole").value==="system_admin");
-    if(!labs.length&&!isAdmin) appMsg("帳號已建立，但尚未被指派到實驗室。請等待系統管理員或 PI 邀請。");
+    if(!labs.length&&!isAdmin) appMsg(language==="en"?"Your account is active, but it has not been assigned to a lab yet. Ask a system administrator or PI for access.":"帳號已建立，但尚未被指派到實驗室。請聯繫系統管理員或 PI。");
     await loadUnitsAndItems();
   }
   async function loadUnitsAndItems(){
