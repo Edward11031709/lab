@@ -15,10 +15,12 @@ serve(async (req) => {
     const { data: { user: caller }, error: authError } = await admin.auth.getUser(authorization.slice(7));
     if (authError || !caller) throw new Error("Unauthorized");
 
-    const { username, password, display_name, role, lab_id } = await req.json();
-    if (!username || !password || !role) throw new Error("Missing required fields");
+    const { username, email, password, display_name, role, lab_id } = await req.json();
+    if (!username || !email || !password || !role) throw new Error("Missing required fields");
     const rawUsername = String(username).trim();
+    const normalizedEmail = String(email).trim().toLowerCase();
     if (!/^[a-zA-Z0-9._-]{3,32}$/.test(rawUsername)) throw new Error("Invalid username format");
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) throw new Error("Invalid email address");
     if (String(password).length < 8) throw new Error("Password must be at least 8 characters");
     if (!["system_admin", "pi", "lab_manager", "lab_member"].includes(role)) throw new Error("Invalid role");
 
@@ -39,6 +41,11 @@ serve(async (req) => {
     let userId = profiles?.[0]?.user_id as string | undefined;
 
     if (userId) {
+      const { data: existingAuth, error: existingAuthError } = await admin.auth.admin.getUserById(userId);
+      if (existingAuthError) throw existingAuthError;
+      if ((existingAuth.user?.email || "").toLowerCase() !== normalizedEmail) {
+        throw new Error("This username already exists with a different email address.");
+      }
       let query = admin.from("user_roles").select("id").eq("user_id", userId).eq("role", role);
       query = lab_id ? query.eq("lab_id", lab_id) : query.is("lab_id", null);
       const { data: existingRole, error } = await query.maybeSingle();
@@ -46,7 +53,7 @@ serve(async (req) => {
       if (existingRole) throw new Error("User already has this role in this lab");
     } else {
       const { data, error } = await admin.auth.admin.createUser({
-        email: `${normalized}@lab.internal`, password, email_confirm: true,
+        email: normalizedEmail, password, email_confirm: true,
         user_metadata: { username: normalized, display_name: display_name || rawUsername },
       });
       if (error) throw error;
