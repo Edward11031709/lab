@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Lab｜實驗室管理系統</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111d30;--panel2:#17263b;--line:#2a3b53;--text:#edf3fb;--muted:#9aabc0;--accent:#68b5d9;--accent2:#9ac9de;--danger:#ff9a9a;--ok:#92d6b1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#203552 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px max(20px,calc((100vw - 1180px)/2));border-bottom:1px solid var(--line);background:#0b1220cc;position:sticky;top:0;backdrop-filter:blur(12px);z-index:2}
+.brand{font-size:19px;font-weight:750;letter-spacing:.03em}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.14em}
+main{max-width:1180px;margin:34px auto;padding:0 20px}.panel{background:linear-gradient(145deg,#14243a,#101a2a);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 16px 45px #0003}
+h1{font-size:26px;margin:0 0 8px}h2{font-size:18px;margin:0 0 16px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+input,select,textarea{width:100%;background:#0b1626;color:var(--text);border:1px solid #344963;border-radius:9px;padding:11px 12px;font:inherit;min-width:0}label{display:block;color:#c5d3e2;font-size:13px;margin:0 0 6px}.field{margin:12px 0}
+button{border:0;border-radius:9px;padding:10px 15px;background:var(--accent);color:#071521;font-weight:700;cursor:pointer}button.secondary{background:#263a53;color:var(--text);border:1px solid #405875}button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.top-actions{display:flex;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wide{grid-column:1/-1}
+#auth{max-width:440px;margin:8vh auto}.tabs{display:flex;gap:8px;margin:16px 0}.tabs button{flex:1}
+.notice{padding:11px 13px;border-radius:9px;background:#1b3149;color:#c8d9e9;margin:12px 0}.notice.error{background:#40252d;color:#ffd0d0}.notice.ok{background:#19392f;color:#c5f1d8}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.hidden{display:none!important}.section-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
+select{appearance:auto}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{padding:14px 16px}main{margin:20px auto;padding:0 14px}.panel{padding:17px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<header><div class="brand">LAB <small>ONLINE LAB MANAGEMENT</small></div><div class="top-actions"><span id="who" class="small"></span><button id="logout" class="secondary hidden">登出</button></div></header>
+<main>
+<section id="auth" class="panel">
+  <h1>實驗室管理系統</h1><p class="muted">登入或建立帳號，開始使用新的實驗室資料庫。</p>
+  <div class="tabs"><button id="loginTab">登入</button><button id="registerTab" class="secondary">建立帳號</button></div>
+  <form id="authForm">
+    <div class="field"><label for="username">使用者名稱</label><input id="username" required minlength="3" maxlength="32" autocomplete="username" pattern="[A-Za-z0-9._-]+" placeholder="3–32 位英數字、句點、底線或連字號"></div>
+    <div id="displayField" class="field hidden"><label for="displayName">顯示名稱</label><input id="displayName" maxlength="60" placeholder="你的名稱"></div>
+    <div class="field"><label for="password">密碼（至少 8 個字元）</label><input id="password" type="password" required minlength="8" autocomplete="current-password"></div>
+    <button id="authSubmit" type="submit" style="width:100%">登入</button>
+  </form>
+  <div id="authMessage" class="notice hidden"></div>
+  <p class="small">新帳號預設為訪客，不會自動取得實驗室或管理員權限。</p>
+</section>
+
+<section id="app" class="hidden">
+  <div class="section-head"><div><h1>工作台</h1><div id="welcome" class="muted">你的實驗室工作空間</div></div><div class="row" style="max-width:360px"><select id="labSelect" aria-label="選擇實驗室"></select></div></div>
+  <div id="appMessage" class="notice hidden"></div>
+  <div id="adminPanel" class="panel hidden" style="margin-bottom:16px">
+    <h2>系統管理員｜建立實驗室</h2>
+    <form id="labForm" class="row"><input id="labName" required maxlength="100" placeholder="實驗室名稱"><button type="submit">建立實驗室並指派自己為 PI</button></form>
+  </div>
+  <div class="grid">
+    <section class="panel">
+      <h2>新增儲存設備</h2>
+      <form id="unitForm">
+        <div class="field"><label>設備名稱</label><input id="unitName" required placeholder="例如：-80°C 冰箱 A"></div>
+        <div class="field"><label>設備類型</label><select id="unitType"><option value="freezer_4c">4°C 冰箱</option><option value="freezer_20c">-20°C 冰箱</option><option value="freezer_80c">-80°C 冰箱</option><option value="ln2_large">大型液態氮桶</option><option value="ln2_small">小型液態氮桶</option></select></div>
+        <div class="row"><div class="field"><label>層數</label><input id="layerCount" type="number" min="1" max="30" value="5"></div><div class="field"><label>架數</label><input id="rackCount" type="number" min="1" max="30" value="4"></div></div>
+        <button type="submit">新增設備</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>新增樣品</h2>
+      <form id="itemForm">
+        <div class="field"><label>樣品名稱</label><input id="itemName" required maxlength="160" placeholder="樣品／試劑名稱"></div>
+        <div class="field"><label>儲存設備</label><select id="unitSelect" required></select></div>
+        <div class="row"><div class="field"><label>層</label><input id="itemLayer" type="number" min="1" value="1" required></div><div class="field"><label>位置列（A–J）</label><select id="boxRow"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option></select></div><div class="field"><label>位置欄（1–10）</label><input id="boxCol" type="number" min="1" max="10" value="1" required></div></div>
+        <div class="field"><label>數量</label><input id="quantity" type="number" min="0" value="1" required></div>
+        <button type="submit">新增樣品</button>
+      </form>
+    </section>
+    <section class="panel wide">
+      <div class="section-head"><h2 style="margin:0">樣品清單</h2><button id="refresh" class="secondary">重新整理</button></div>
+      <div style="overflow:auto"><table><thead><tr><th>名稱</th><th>類別</th><th>數量</th><th>設備</th><th>位置</th><th>更新時間</th></tr></thead><tbody id="itemsBody"><tr><td colspan="6" class="muted">請先選擇實驗室。</td></tr></tbody></table></div>
+    </section>
+    <section class="panel wide">
+      <h2>目前階段說明</h2><p class="muted">這是先行啟用的輕量工作台，可測試帳號、實驗室、儲存設備與樣品資料寫入。原始完整 React 系統（設備預約、會議、值日、稽核、復原、備份等）會在完整程式碼匯入後接續取代此入口；不會把這個簡易介面當成完整正式版。</p>
+    </section>
+  </div>
+</section>
+</main>
+<script>
+(() => {
+  const SUPABASE_URL = "https://bmwhsjmwqgccyadqphgc.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_a1haMBETBFFiG6CF93rrRw_Vosp1Ua3";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const $ = id => document.getElementById(id);
+  let mode = "login", user = null, isAdmin = false, labs = [], units = [];
+  const emailFor = name => name.trim().toLowerCase() + "@lab.internal";
+  const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
+  const msg = (id,text,type="") => { $(id).textContent=text; $(id).className="notice"+(type?" "+type:""); show(id,true); };
+  const clearMsg = id => show(id,false);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function setMode(next){ mode=next; $("loginTab").className=next==="login"?"":"secondary"; $("registerTab").className=next==="register"?"":"secondary"; show("displayField",next==="register"); $("authSubmit").textContent=next==="login"?"登入":"建立帳號"; $("password").autocomplete=next==="login"?"current-password":"new-password"; clearMsg("authMessage"); }
+  $("loginTab").onclick=()=>setMode("login"); $("registerTab").onclick=()=>setMode("register");
+  $("authForm").onsubmit=async e=>{
+    e.preventDefault(); clearMsg("authMessage"); $("authSubmit").disabled=true;
+    const username=$("username").value.trim(), password=$("password").value;
+    try{
+      if(mode==="register"){
+        const {data,error}=await db.functions.invoke("register-visitor",{body:{username,password,display_name:$("displayName").value.trim()||username}});
+        if(error) throw error; if(data?.error) throw new Error(data.error);
+        msg("authMessage","帳號建立成功，請使用相同帳密登入。","ok"); setMode("login"); $("password").value="";
+      }else{
+        const {error}=await db.auth.signInWithPassword({email:emailFor(username),password}); if(error) throw error;
+      }
+    }catch(err){msg("authMessage",err.message||"操作失敗","error");}
+    finally{$("authSubmit").disabled=false;}
+  };
+  $("logout").onclick=()=>db.auth.signOut();
+  function appMsg(text,type=""){msg("appMessage",text,type);}
+  async function loadWorkspace(){
+    const {data:{user:current},error}=await db.auth.getUser(); user=current;
+    if(error||!user){show("auth",true);show("app",false);show("logout",false);$("who").textContent="";return;}
+    show("auth",false);show("app",true);show("logout",true);
+    const {data:profile}=await db.from("profiles").select("display_name,username").eq("user_id",user.id).maybeSingle();
+    $("who").textContent=profile?.display_name||profile?.username||user.email||"";
+    $("welcome").textContent="歡迎，"+(profile?.display_name||profile?.username||"使用者");
+    const {data:admin,error:adminErr}=await db.rpc("is_system_admin",{_user_id:user.id}); isAdmin=!!admin&&!adminErr; show("adminPanel",isAdmin);
+    const {data:roles,error:rolesErr}=await db.from("user_roles").select("lab_id,role").eq("user_id",user.id);
+    if(rolesErr) throw rolesErr;
+    const labIds=[...new Set((roles||[]).map(r=>r.lab_id).filter(Boolean))];
+    let labQuery=db.from("labs").select("id,name").order("name");
+    if(!isAdmin) labQuery=labIds.length?labQuery.in("id",labIds):labQuery.eq("id","00000000-0000-0000-0000-000000000000");
+    const {data:labRows,error:labErr}=await labQuery; if(labErr) throw labErr; labs=labRows||[];
+    $("labSelect").innerHTML=labs.length?labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join():'<option value="">尚未加入實驗室</option>';
+    if(!labs.length&&!isAdmin) appMsg("帳號已建立，但尚未被指派到實驗室。請等待系統管理員或 PI 邀請。");
+    await loadUnitsAndItems();
+  }
+  async function loadUnitsAndItems(){
+    const labId=$("labSelect").value;
+    $("unitSelect").innerHTML="";
+    if(!labId){$("itemsBody").innerHTML='<tr><td colspan="6" class="muted">目前沒有可使用的實驗室。</td></tr>';return;}
+    const {data:unitRows,error}=await db.from("storage_units").select("id,name,unit_type,layer_count").eq("lab_id",labId).order("name");
+    if(error) throw error; units=unitRows||[];
+    $("unitSelect").innerHTML=units.map(u=>'<option value="'+esc(u.id)+'" data-type="'+esc(u.unit_type)+'">'+esc(u.name)+'</option>').join();
+    const {data:items,error:itemErr}=await db.from("freezer_items").select("id,item_name,category,quantity,freezer_type,box_row,box_col,layer,updated_at").eq("lab_id",labId).eq("is_used_up",false).order("updated_at",{ascending:false}).limit(100);
+    if(itemErr) throw itemErr;
+    const unitMap=Object.fromEntries(units.map(u=>[u.id,u.name]));
+    $("itemsBody").innerHTML=items?.length?items.map(i=>'<tr><td>'+esc(i.item_name)+'</td><td>'+esc(i.category||"其他")+'</td><td>'+esc(i.quantity)+'</td><td>'+esc(unitMap[i.storage_unit_id]||i.freezer_type)+'</td><td>'+esc(i.layer)+' 層 · '+esc(i.box_row)+esc(i.box_col)+'</td><td>'+esc(new Date(i.updated_at).toLocaleString("zh-TW"))+'</td></tr>').join():'<tr><td colspan="6" class="muted">尚無樣品資料。</td></tr>';
+  }
+  $("labSelect").onchange=()=>loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
+  $("refresh").onclick=()=>loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
+  $("labForm").onsubmit=async e=>{
+    e.preventDefault(); if(!isAdmin||!user)return;
+    try{
+      const {data:lab,error}=await db.from("labs").insert({name:$("labName").value.trim()}).select("id,name").single(); if(error)throw error;
+      const {error:roleErr}=await db.from("user_roles").insert({user_id:user.id,role:"pi",lab_id:lab.id}); if(roleErr)throw roleErr;
+      $("labName").value=""; appMsg("實驗室建立完成，已將你指派為 PI。","ok"); await loadWorkspace();
+    }catch(err){appMsg(err.message,"error");}
+  };
+  $("unitForm").onsubmit=async e=>{
+    e.preventDefault(); const labId=$("labSelect").value;if(!labId){appMsg("請先建立或加入實驗室。","error");return;}
+    const type=$("unitType").value;
+    try{
+      const payload={lab_id:labId,name:$("unitName").value.trim(),unit_type:type,layer_count:Number($("layerCount").value),rack_count:type==="freezer_4c"?1:Number($("rackCount").value),grid_rows:10,grid_cols:10,rack_box_rows:4,rack_box_cols:4,created_by:user.id};
+      const {error}=await db.from("storage_units").insert(payload);if(error)throw error;
+      $("unitName").value="";appMsg("儲存設備已新增。","ok");await loadUnitsAndItems();
+    }catch(err){appMsg(err.message,"error");}
+  };
+  $("itemForm").onsubmit=async e=>{
+    e.preventDefault(); const labId=$("labSelect").value,unitId=$("unitSelect").value,unit=units.find(u=>u.id===unitId);
+    if(!labId||!unit){appMsg("請先選擇實驗室並新增儲存設備。","error");return;}
+    const is4c=unit.unit_type==="freezer_4c", is20=unit.unit_type==="freezer_20c", is80=unit.unit_type==="freezer_80c";
+    const freezer_type=is4c?"4c":is20?"-20c":is80?"-80c":(unit.unit_type==="ln2_large"?"-80c":"-20c");
+    const payload={user_id:user.id,lab_id:labId,storage_unit_id:unit.id,freezer_type,layer:Number($("itemLayer").value),rack:is4c?null:1,rack_row:(is20||is80)?1:null,rack_col:(is20||is80)?1:null,box_row:$("boxRow").value,box_col:Number($("boxCol").value),item_name:$("itemName").value.trim(),quantity:Number($("quantity").value),category:"other",is_used_up:false};
+    try{const {error}=await db.from("freezer_items").insert(payload);if(error)throw error;$("itemName").value="";appMsg("樣品已新增。","ok");await loadUnitsAndItems();}
+    catch(err){appMsg(err.message,"error");}
+  };
+  db.auth.onAuthStateChange(()=>setTimeout(()=>loadWorkspace().catch(e=>appMsg(e.message,"error")),0));
+  loadWorkspace().catch(e=>{show("auth",true);show("app",false);msg("authMessage",e.message||"無法載入工作台","error");});
+})();
+</script>
+</body>
+</html>
