@@ -143,6 +143,8 @@ select{appearance:auto}
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = id => document.getElementById(id);
   let user = null, isAdmin = false, isLabManager = false, labs = [], units = [];
+  let bootstrapAttempted = false;
+  let bootstrapNotice = "";
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
   const msg = (id,text,type="") => { $(id).textContent=text; $(id).className="notice"+(type?" "+type:""); show(id,true); };
   const clearMsg = id => show(id,false);
@@ -281,15 +283,21 @@ select{appearance:auto}
     if(password!==confirm){msg("authMessage",translations[language].passwordMismatch,"error");return;}
     const submit=$("adminSetupForm").querySelector('button[type="submit"]');submit.disabled=true;
     try{
-      const {data,error}=await db.functions.invoke("bootstrap-first-admin",{body:{token,email,password}});
-      if(error||data?.error)throw new Error(data?.error||error?.message||"Administrator setup failed.");
-      history.replaceState(null,"",window.location.pathname);
-      if(data?.session){
-        const {error:setError}=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
-        if(setError)throw setError;
+      const {data,error}=await db.auth.signUp({email,password,options:{
+        data:{username:"edward",display_name:"Edward",language_preference:"en"},
+        emailRedirectTo:window.location.origin+window.location.pathname
+      }});
+      if(error)throw error;
+      if(data.session){
+        const {data:setupData,error:setupError}=await db.functions.invoke("bootstrap-first-admin",{body:{token}});
+        if(setupError||setupData?.error)throw new Error(setupData?.error||setupError?.message||"Administrator setup failed.");
+        history.replaceState(null,"",window.location.pathname);
+        await loadWorkspace();
       }else{
         setAuthMode("login");
-        msg("authMessage","Administrator created. Please sign in.","ok");
+        msg("authMessage",language==="en"
+          ?"Account created or already registered. Verify your email if requested, sign in as edward, then reopen this setup link to finish administrator activation."
+          :"帳號已建立或已存在。若收到驗證信請先完成驗證，再以 edward 登入，並重新開啟此初始化連結完成管理員啟用。","ok");
       }
     }catch(err){msg("authMessage",err.message||"Administrator setup failed.","error");}
     finally{submit.disabled=false;}
@@ -368,6 +376,17 @@ select{appearance:auto}
       setAuthMode("reset");
       return;
     }
+    const setupToken = new URLSearchParams(window.location.search).get("admin-setup");
+    if(user && setupToken && !bootstrapAttempted){
+      bootstrapAttempted = true;
+      const {data:setupData,error:setupError}=await db.functions.invoke("bootstrap-first-admin",{body:{token:setupToken}});
+      history.replaceState(null,"",window.location.pathname+window.location.hash);
+      if(setupError || setupData?.error){
+        bootstrapNotice = setupData?.error || setupError?.message || "First administrator setup failed.";
+      }else{
+        bootstrapNotice = language==="en" ? "Your account is now the system administrator." : "此帳號已取得系統管理員權限。";
+      }
+    }
     if(error||!user){applyLanguage("en");setAuthMode("login");show("homeLayout",true);show("auth",true);show("app",false);show("logout",false);$("who").textContent="";return;}
     show("homeLayout",false);show("auth",false);show("app",true);show("logout",true);
     const savedLanguage = user.user_metadata?.language_preference;
@@ -391,7 +410,12 @@ select{appearance:auto}
       : '<option value="lab_member">實驗室成員</option>';
     $("inviteLabField").classList.toggle("hidden",isAdmin&&$("inviteRole").value==="system_admin");
     $("inviteLab").required=!(isAdmin&&$("inviteRole").value==="system_admin");
-    if(!labs.length&&!isAdmin) appMsg(language==="en"?"Your account is active, but it has not been assigned to a lab yet. Ask a system administrator or PI for access.":"帳號已建立，但尚未被指派到實驗室。請聯繫系統管理員或 PI。");
+    if(bootstrapNotice){
+      appMsg(bootstrapNotice,bootstrapNotice.includes("system administrator")||bootstrapNotice.includes("系統管理員")?"ok":"error");
+      bootstrapNotice="";
+    }else if(!labs.length&&!isAdmin){
+      appMsg(language==="en"?"Your account is active, but it has not been assigned to a lab yet. Ask a system administrator or PI for access.":"帳號已建立，但尚未被指派到實驗室。請聯繫系統管理員或 PI。");
+    }
     await loadUnitsAndItems();
   }
   async function loadUnitsAndItems(){
