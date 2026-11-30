@@ -69,6 +69,19 @@ select{appearance:auto}
     <h2>系統管理員｜建立實驗室</h2>
     <form id="labForm" class="row"><input id="labName" required maxlength="100" placeholder="實驗室名稱"><button type="submit">建立實驗室並指派自己為 PI</button></form>
   </div>
+  <div id="invitePanel" class="panel hidden" style="margin-bottom:16px">
+    <h2>邀請使用者</h2>
+    <p class="small">僅系統管理員與實驗室管理員可建立帳號。實驗室管理員只能邀請一般成員。</p>
+    <form id="inviteForm" class="grid">
+      <div class="field"><label for="inviteUsername">登入名稱</label><input id="inviteUsername" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" placeholder="3–32 位英數字、句點、底線或連字號"></div>
+      <div class="field"><label for="inviteDisplayName">顯示名稱</label><input id="inviteDisplayName" maxlength="60" placeholder="使用者名稱"></div>
+      <div class="field"><label for="invitePassword">初始密碼</label><input id="invitePassword" type="password" required minlength="8" autocomplete="new-password"></div>
+      <div class="field"><label for="inviteRole">指派角色</label><select id="inviteRole"><option value="lab_member">實驗室成員</option></select></div>
+      <div class="field" id="inviteLabField"><label for="inviteLab">所屬實驗室</label><select id="inviteLab" required></select></div>
+      <div class="field" style="display:flex;align-items:end"><button type="submit" style="width:100%">建立並指派帳號</button></div>
+    </form>
+    <div id="inviteMessage" class="notice hidden"></div>
+  </div>
   <div class="grid">
     <section class="panel">
       <h2>新增儲存設備</h2>
@@ -105,7 +118,7 @@ select{appearance:auto}
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_a1haMBETBFFiG6CF93rrRw_Vosp1Ua3";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = id => document.getElementById(id);
-  let user = null, isAdmin = false, labs = [], units = [];
+  let user = null, isAdmin = false, isLabManager = false, labs = [], units = [];
   const emailFor = name => name.trim().toLowerCase() + "@lab.internal";
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
   const msg = (id,text,type="") => { $(id).textContent=text; $(id).className="notice"+(type?" "+type:""); show(id,true); };
@@ -134,11 +147,19 @@ select{appearance:auto}
     const {data:admin,error:adminErr}=await db.rpc("is_system_admin",{_user_id:user.id}); isAdmin=!!admin&&!adminErr; show("adminPanel",isAdmin);
     const {data:roles,error:rolesErr}=await db.from("user_roles").select("lab_id,role").eq("user_id",user.id);
     if(rolesErr) throw rolesErr;
+    isLabManager=(roles||[]).some(r=>r.role==="lab_manager");
     const labIds=[...new Set((roles||[]).map(r=>r.lab_id).filter(Boolean))];
     let labQuery=db.from("labs").select("id,name").order("name");
     if(!isAdmin) labQuery=labIds.length?labQuery.in("id",labIds):labQuery.eq("id","00000000-0000-0000-0000-000000000000");
     const {data:labRows,error:labErr}=await labQuery; if(labErr) throw labErr; labs=labRows||[];
     $("labSelect").innerHTML=labs.length?labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join():'<option value="">尚未加入實驗室</option>';
+    show("invitePanel",isAdmin||isLabManager);
+    $("inviteLab").innerHTML=labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join();
+    $("inviteRole").innerHTML=isAdmin
+      ? '<option value="lab_member">實驗室成員</option><option value="lab_manager">實驗室管理員</option><option value="pi">PI</option><option value="system_admin">系統管理員</option>'
+      : '<option value="lab_member">實驗室成員</option>';
+    $("inviteLabField").classList.toggle("hidden",isAdmin&&$("inviteRole").value==="system_admin");
+    $("inviteLab").required=!(isAdmin&&$("inviteRole").value==="system_admin");
     if(!labs.length&&!isAdmin) appMsg("帳號已建立，但尚未被指派到實驗室。請等待系統管理員或 PI 邀請。");
     await loadUnitsAndItems();
   }
@@ -155,6 +176,31 @@ select{appearance:auto}
     $("itemsBody").innerHTML=items?.length?items.map(i=>'<tr><td>'+esc(i.item_name)+'</td><td>'+esc(i.category||"其他")+'</td><td>'+esc(i.quantity)+'</td><td>'+esc(unitMap[i.storage_unit_id]||i.freezer_type)+'</td><td>'+esc(i.layer)+' 層 · '+esc(i.box_row)+esc(i.box_col)+'</td><td>'+esc(new Date(i.updated_at).toLocaleString("zh-TW"))+'</td></tr>').join():'<tr><td colspan="6" class="muted">尚無樣品資料。</td></tr>';
   }
   $("labSelect").onchange=()=>loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
+  $("inviteRole").onchange=()=>{
+    const noLab=isAdmin&&$("inviteRole").value==="system_admin";
+    $("inviteLabField").classList.toggle("hidden",noLab);
+    $("inviteLab").required=!noLab;
+  };
+  $("inviteForm").onsubmit=async e=>{
+    e.preventDefault();
+    const role=$("inviteRole").value;
+    const lab_id=role==="system_admin"?null:$("inviteLab").value;
+    const submit=$("inviteForm").querySelector('button[type="submit"]');
+    if(submit)submit.disabled=true;
+    try{
+      const {data,error}=await db.functions.invoke("create-user",{body:{
+        username:$("inviteUsername").value.trim(),
+        password:$("invitePassword").value,
+        display_name:$("inviteDisplayName").value.trim()||$("inviteUsername").value.trim(),
+        role,lab_id
+      }});
+      if(error)throw error;
+      if(data?.error)throw new Error(data.error);
+      msg("inviteMessage","帳號建立成功。請將登入名稱與初始密碼透過安全管道提供給受邀者。","ok");
+      $("inviteForm").reset();
+    }catch(err){msg("inviteMessage",err.message||"建立帳號失敗","error");}
+    finally{if(submit)submit.disabled=false;}
+  };
   $("refresh").onclick=()=>loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
   $("labForm").onsubmit=async e=>{
     e.preventDefault(); if(!isAdmin||!user)return;
