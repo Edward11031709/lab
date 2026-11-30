@@ -21,7 +21,7 @@
 
 ## 第一位系統管理員（目前專案狀態）
 
-<badge>已建立</badge>
+**已建立**
 
 - 已存在 username `edward` 的帳號，Email 已完成驗證。
 - 已指派 `system_admin` 角色（`lab_id = NULL`），並已確認資料庫角色紀錄。
