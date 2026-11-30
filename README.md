@@ -11,7 +11,8 @@ React + TypeScript + Vite 前端，使用 Supabase Auth、Postgres、RLS 與 Sto
 - Project ref: `bmwhsjmwqgccyadqphgc`
 - Project URL: `https://bmwhsjmwqgccyadqphgc.supabase.co`
 - 前端只使用 publishable key；禁止使用 service-role / secret key。
-- 使用者可從網站自行註冊、以帳號或 Email 登入，並使用忘記密碼／登入後修改密碼功能。註冊者預設沒有任何實驗室角色。第一位系統管理員使用受限的一次性網站初始化連結建立，不需手動建立 Auth 使用者。
+- 首頁不開放自行註冊。由系統管理員建立實驗室並指派實驗室管理員；實驗室管理員只能管理所屬實驗室及建立成員帳號。
+- 建立帳號時 Email 為選填。未填 Email 的帳號以 username/password 登入；因沒有可收信地址，無法使用 Email 忘記密碼流程。
 
 ## 本機開發
 
