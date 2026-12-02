@@ -116,14 +116,20 @@ select{appearance:auto}
   </div>
   </section>
   <div class="grid">
-    <section id="unitManagementPanel" class="panel">
-      <h2>新增儲存設備</h2>
-      <form id="unitForm">
-        <div class="field"><label>設備名稱</label><input id="unitName" required placeholder="例如：-80°C 冰箱 A"></div>
-        <div class="field"><label>設備類型</label><select id="unitType"><option value="freezer_4c">4°C 冰箱</option><option value="freezer_20c">-20°C 冰箱</option><option value="freezer_80c">-80°C 冰箱</option><option value="ln2_large">大型液態氮桶</option><option value="ln2_small">小型液態氮桶</option></select></div>
-        <div class="row"><div class="field"><label>層數</label><input id="layerCount" type="number" min="1" max="30" value="5"></div><div class="field"><label>架數</label><input id="rackCount" type="number" min="1" max="30" value="4"></div></div>
-        <button type="submit">新增設備</button>
-      </form>
+    <section id="labStoragePanel" class="panel wide hidden">
+      <div class="section-head"><div><h2 style="margin:0">本實驗室冰箱與儲存設備</h2><p class="small">設備清單依照上方選取的實驗室顯示。</p></div></div>
+      <div id="unitFormWrap" class="notice hidden">
+        <h3 style="margin:0 0 10px">實驗室管理員設備調整</h3>
+        <form id="unitForm">
+          <div class="field"><label for="unitName">設備名稱</label><input id="unitName" required maxlength="100" placeholder="例如：-80°C 冰箱 A"></div>
+          <div class="field"><label for="unitType">設備類型</label><select id="unitType"><option value="freezer_4c">4°C 冰箱</option><option value="freezer_20c">-20°C 冰箱</option><option value="freezer_80c">-80°C 冰箱</option><option value="ln2_large">大型液態氮桶</option><option value="ln2_small">小型液態氮桶</option></select></div>
+          <div class="row"><div class="field"><label for="layerCount">層數</label><input id="layerCount" type="number" min="1" max="30" value="5" required></div><div class="field"><label for="rackCount">架數</label><input id="rackCount" type="number" min="1" max="30" value="4" required></div></div>
+          <div class="row"><button id="unitSubmit" type="submit">新增設備</button><button id="unitCancelEdit" class="secondary hidden" type="button">取消編輯</button></div>
+        </form>
+        <p class="small">可新增設備，或調整既有設備名稱、類型、層數及架數。既有樣品不會因編輯設備而被刪除。</p>
+      </div>
+      <div style="overflow:auto;margin-top:12px"><table><thead><tr><th>設備名稱</th><th>類型</th><th>層數</th><th>架數</th><th>管理</th></tr></thead><tbody id="unitsBody"><tr><td colspan="5" class="muted">載入中…</td></tr></tbody></table></div>
+      <div id="unitMessage" class="notice hidden"></div>
     </section>
     <section class="panel">
       <h2>新增樣品</h2>
