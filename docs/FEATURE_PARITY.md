@@ -13,7 +13,7 @@
 
 | 模組 | 原版功能範圍 | 新站驗收重點 | 狀態 |
 |---|---|---|---|
-| 帳號與登入 | username/password、受控建立帳號、個人顯示名稱與密碼設定 | Email 選填；未填者使用內部不可收信 email，username/password 登入；有填 Email 才能使用郵件忘記密碼；登入後可修改密碼 | 已實作待驗收（需測試無 Email 帳號建立與登入） |
+| 帳號與登入 | username/password、受控建立帳號、個人顯示名稱與密碼設定 | 完全不開放公開註冊；僅管理員建立／指派；Email 選填；未填者使用內部不可收信 email，username/password 登入；有填 Email 才能使用郵件忘記密碼；登入後可修改密碼 | 前端入口已移除、訪客註冊端點拒絕；待完整 React 前端整合與端到端驗收 |
 | 角色與多實驗室 | 系統管理員、實驗室管理員、實驗室成員；依 lab 隔離 | 系統管理員建立 lab 並指派 manager；manager 只管理所屬 lab、可新增成員與設備；PI 不再是前台角色；角色標示只顯示本人 | 已實作待驗收（Edward 已為 system_admin；需測試新 lab 指派 manager 及 manager/member 權限） |
 | 首頁 Dashboard | 個人庫存、到期／低庫存、近期提醒與摘要 | 保留原有資訊與提醒條件 | 待重建 |
 | 實驗室管理 | 系統管理員建立 lab 並指派 manager；manager 管理 lab、建立成員、管理設備 | Manager 不需 PI 參與；manager 權限限於所屬 lab | 已實作待驗收（RLS 已核對 storage_units、instruments、rack_boxes、storage_zones 的 manager policy） |
@@ -49,7 +49,7 @@
 
 ## 分階段執行
 
-- Phase 0：新環境設定、schema/RLS/RPC/trigger、登入與角色隔離。
+- Phase 0：新環境設定、schema/RLS/RPC/trigger、登入與角色隔離；完全關閉公開註冊。
 - Phase 1：完整移植 React 前端骨架、導覽、語系、主題、所有既有頁面。
 - Phase 2：儲存設備、格位、樣品、多物品、移動、分裝、QR、搜尋。
 - Phase 3：匯入匯出、儀器預約、會議、值日、個人行程與提醒。

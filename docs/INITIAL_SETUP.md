@@ -1,6 +1,6 @@
 # 首次部署與初始化
 
-目前採用全新部署，不匯入任何舊帳號、研究資料或檔案。首頁公開 Create account 已隱藏。系統管理員負責建立實驗室並指派實驗室管理員；實驗室管理員負責管理所屬實驗室及建立成員帳號。
+目前採用全新部署，不匯入任何舊帳號、研究資料或檔案。**完全不開放公開註冊**；首頁只有登入與忘記密碼。所有新帳號只能由系統管理員或所屬實驗室管理員建立／指派。系統管理員負責建立實驗室並指派實驗室管理員；實驗室管理員負責管理所屬實驗室及建立成員帳號。
 
 ## Supabase 專案
 
@@ -18,7 +18,7 @@
 4. 實驗室管理員可管理該實驗室的儲存設備、儀器等；成員依一般成員權限使用。
 5. 帳號建立後，透過安全管道將登入名稱與初始密碼交給使用者。
 6. Email 為選填；未填時會建立內部不可收信的 Auth email 身分，使用者仍可用 username/password 登入，但無法透過 Email 忘記密碼。
-7. 首頁只保留登入與忘記密碼；公開 Create account 已隱藏。
+7. 首頁只保留登入與忘記密碼；不提供訪客自助註冊，`register-visitor` 端點已設為拒絕建立帳號。
 
 使用者可用 username 或 email 登入。只有有填寫真實 Email 的帳號可使用郵件重設密碼。登入後可在 Account settings 輸入目前密碼並更新新密碼。
 
@@ -46,7 +46,7 @@
 - `username-login`：以 username 安全解析 Auth 帳號並驗證密碼，不回傳使用者 Email。
 - `create-user`：system_admin 可建立實驗室管理員／成員或為既有帳號指派角色；lab_manager 僅可建立所屬實驗室成員；Email 選填。
 - `bootstrap-first-admin`：使用一次性 token、網站建立帳號流程及資料庫原子 claim，建立第一位 username 為 `edward` 的 system_admin。
-- `register-visitor`：舊版封鎖註冊的端點，不再由首頁註冊流程呼叫。
+- `register-visitor`：封鎖公開註冊的相容端點，所有請求均拒絕建立帳號。
 - `claim_first_admin`：資料庫端原子消耗一次性 token，且僅在尚無 system_admin 時指派第一位管理員。
 
 ## 已完成的後端初始化

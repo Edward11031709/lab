@@ -20,6 +20,7 @@
 - 不得用 mock、localStorage 或前端檢查取代正式資料庫、伺服器授權、RLS、交易、trigger、私有 Storage 或 server-side scheduler。
 - 不得將 service-role/secret key 放入前端、GitHub Pages bundle 或公開 repository。
 - 同一格允許多筆物品；儀器預約允許重疊；低庫存嚴格小於門檻；用完、數量歸零、刪除是不同狀態。
+- **完全不開放公開註冊**：首頁僅提供登入與忘記密碼；新帳號只能由系統管理員或所屬實驗室管理員建立／指派。不得加入訪客自助申請入口；舊 `register-visitor` Edge Function 必須拒絕建立帳號。
 - 前台角色只有系統管理員、實驗室管理員、實驗室成員；PI 不需登入操作，也不得指派 PI 角色。資料庫舊 PI enum 僅保留歷史相容；PI 專屬 RLS 權限已撤除，不可用於新帳號流程。
 - 系統管理員建立實驗室並指派實驗室管理員；實驗室管理員僅能管理所屬實驗室、建立成員及管理設備。
 - 建立帳號時 Email 選填；未填者使用內部不可收信的 Auth email 身分，僅能以 username/password 登入，不能透過 Email 忘記密碼。

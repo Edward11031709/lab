@@ -11,7 +11,8 @@ React + TypeScript + Vite 前端，使用 Supabase Auth、Postgres、RLS 與 Sto
 - Project ref: `bmwhsjmwqgccyadqphgc`
 - Project URL: `https://bmwhsjmwqgccyadqphgc.supabase.co`
 - 前端只使用 publishable key；禁止使用 service-role / secret key。
-- 首頁不開放自行註冊。由系統管理員建立實驗室並指派實驗室管理員；實驗室管理員只能管理所屬實驗室及建立成員帳號。
+- **完全不開放公開註冊**：首頁只有登入與忘記密碼，沒有訪客申請入口；`register-visitor` 端點拒絕建立帳號。所有帳號只能由系統管理員或所屬實驗室管理員建立／指派。
+- 由系統管理員建立實驗室並指派實驗室管理員；實驗室管理員只能管理所屬實驗室及建立成員帳號。
 - 建立帳號時 Email 為選填。未填 Email 的帳號以 username/password 登入；因沒有可收信地址，無法使用 Email 忘記密碼流程。
 
 ## 本機開發
@@ -35,6 +36,5 @@ GitHub Actions workflow 位於 `.github/workflows/deploy-pages.yml`。Workflow �
 ## 文件
 
 - [首次部署與初始化](docs/INITIAL_SETUP.md)
-- [首次部署與帳號初始化](docs/INITIAL_SETUP.md)
 
 > 注意：目前已初始化 Supabase 核心資料表、RLS 與兩個帳號 Edge Functions；完整前端原始碼尚未逐檔放入 repository，其他後端排程與正式驗收仍在進行中。
