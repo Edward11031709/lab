@@ -10,7 +10,7 @@ type Log = { id: string; item_name: string; action: string; actor_id: string | n
 const AuditLog = () => {
   const { lang } = useLanguage();
   const zh = lang === 'zh';
-  const { canManageStorage, loading } = useLabContext();
+  const { canManageStorage, loading, labId, isAdmin } = useLabContext();
   const [logs, setLogs] = useState<Log[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [units, setUnits] = useState<Record<string, string>>({});
@@ -23,9 +23,12 @@ const AuditLog = () => {
       let query = supabase.from('item_audit_log').select('*').order('created_at', { ascending: false }).limit(300);
       if (action) query = query.eq('action', action);
       if (q.trim()) query = query.ilike('item_name', `%${q.trim()}%`);
+      const profileRequest = isAdmin
+        ? supabase.from('profiles').select('user_id, display_name, username')
+        : labId ? supabase.rpc('get_lab_members', { _lab_id: labId }) : Promise.resolve({ data: [], error: null });
       const [{ data }, { data: p }, { data: u }] = await Promise.all([
         query,
-        supabase.from('profiles').select('user_id, display_name, username'),
+        profileRequest,
         supabase.from('storage_units').select('id, name'),
       ]);
       setLogs((data as Log[]) || []);
@@ -46,7 +49,7 @@ const AuditLog = () => {
       <TopBar />
       <main className="max-w-6xl mx-auto p-4 space-y-4">
         <h2 className="text-xl font-bold">{zh ? '操作紀錄' : 'Activity Log'}</h2>
-        {!loading && !canManageStorage ? <p className="text-muted-foreground">{zh ? '僅 PI 與實驗室管理員可查看' : 'PIs and lab managers only'}</p> : (
+        {!loading && !canManageStorage ? <p className="text-muted-foreground">{zh ? '僅實驗室管理員可查看' : 'Lab managers only'}</p> : (
           <>
             <div className="flex flex-wrap gap-2">
               <Input className="max-w-xs" placeholder={zh ? '搜尋物品名稱' : 'Search item'} value={q} onChange={e => setQ(e.target.value)} />

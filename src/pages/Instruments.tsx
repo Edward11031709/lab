@@ -54,10 +54,11 @@ const Instruments = () => {
   useEffect(() => { loadInstruments(); }, [labId]);
   useEffect(() => { loadBookings(); }, [selected, week]);
   useEffect(() => {
-    supabase.from('profiles').select('user_id, display_name, username').then(({ data }) => {
+    if (!labId) { setNames({}); return; }
+    supabase.rpc('get_lab_members', { _lab_id: labId }).then(({ data }) => {
       const m: Record<string, string> = {}; (data || []).forEach(p => { m[p.user_id] = p.display_name || p.username || ''; }); setNames(m);
     });
-  }, []);
+  }, [labId]);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(week, i)), [week]);
   const canEdit = (b: Partial<Booking>) => !b.id || b.user_id === user?.id || canManageStorage;
@@ -114,7 +115,7 @@ const Instruments = () => {
           {canManageStorage && <Button variant="outline" size="sm" onClick={() => setManageOpen(true)}><Settings className="h-4 w-4 mr-1" />{zh ? '管理儀器' : 'Manage instruments'}</Button>}
         </div>
         {instruments.length === 0 ? (
-          <p className="text-muted-foreground">{zh ? '尚無儀器，請由 PI 或實驗室管理員新增。' : 'No instruments yet. Ask a PI or lab manager to add some.'}</p>
+          <p className="text-muted-foreground">{zh ? '尚無儀器，請由實驗室管理員新增。' : 'No instruments yet. Ask a lab manager to add some.'}</p>
         ) : (
           <>
             <div className="flex flex-wrap gap-2">

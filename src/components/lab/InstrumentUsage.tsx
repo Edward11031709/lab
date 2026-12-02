@@ -20,7 +20,7 @@ export default function InstrumentUsage() {
       const [b, i, p] = await Promise.all([
         supabase.from('instrument_bookings').select('*').eq('lab_id', labId).lt('start_time', to).gt('end_time', from),
         supabase.from('instruments').select('id,name').eq('lab_id', labId),
-        supabase.from('profiles').select('user_id,display_name'),
+        supabase.rpc('get_lab_members', { _lab_id: labId }),
       ]);
       if (!alive) return;
       setError(b.error?.message || i.error?.message || p.error?.message || '');
