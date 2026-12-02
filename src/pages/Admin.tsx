@@ -39,7 +39,7 @@ const Admin = () => {
   const [assignRole, setAssignRole] = useState<AppRole>('lab_member');
   const [assignable, setAssignable] = useState<Account[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
-  const [assigning, setAssigning] = useState(false);
+  const [assigning, setAssigning] = useState(false);\n  const [roleDialogOpen, setRoleDialogOpen] = useState(false);\n  const [roleTarget, setRoleTarget] = useState<Account | null>(null);\n  const [roleTargetRole, setRoleTargetRole] = useState<AppRole>('lab_member');\n  const [savingRole, setSavingRole] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newUsername, setNewUsername] = useState('');
@@ -138,6 +138,25 @@ const Admin = () => {
     finally { setCreating(false); }
   };
 
+  const openRoleDialog = (account: Account) => {
+    setRoleTarget(account);
+    setRoleTargetRole('lab_member');
+    setRoleDialogOpen(true);
+  };
+
+  const saveRoleChange = async () => {
+    if (!selectedLabId || !roleTarget) return;
+    setSavingRole(true);
+    const { error } = await supabase.rpc('set_lab_user_role', {
+      _lab_id: selectedLabId, _user_id: roleTarget.user_id, _role: roleTargetRole,
+    });
+    setSavingRole(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(zh ? '實驗室權限已更新' : 'Lab access updated');
+    setRoleDialogOpen(false); setRoleTarget(null);
+    await fetchRoles();
+  };
+
   const deleteRole = async (roleId: string) => {
     const target = roles.find(r => r.id === roleId);
     if (!target) return;
@@ -176,8 +195,8 @@ const Admin = () => {
             {labs.map(lab => <TableRow key={lab.id}><TableCell className="font-medium">{lab.name}</TableCell><TableCell>{new Set(roles.filter(r => r.lab_id === lab.id).map(r => r.user_id)).size}</TableCell><TableCell><div className="flex gap-1"><Button variant="outline" size="sm" onClick={() => { setSelectedLabId(lab.id); setAssignLabId(lab.id); }}><Users className="h-3.5 w-3.5 mr-1" />{zh ? '成員' : 'Members'}</Button><Button variant="ghost" size="sm" onClick={() => deleteLab(lab.id)} className="text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button></div></TableCell></TableRow>)}
             {labs.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">{zh ? '尚無實驗室' : 'No labs yet'}</TableCell></TableRow>}
           </TableBody></Table>
-          {selectedLab && <Card className="mt-4 border-primary/30"><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm">{selectedLab.name} — {zh ? '成員帳號' : 'Lab accounts'}</CardTitle><Button size="sm" variant="ghost" onClick={() => setSelectedLabId('')}>{t('cancel')}</Button></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>{t('username')}</TableHead><TableHead>{t('displayName')}</TableHead><TableHead className="w-16" /></TableRow></TableHeader><TableBody>
-            {labRoles.map(r => <TableRow key={r.id}><TableCell>{profiles[r.user_id]?.username || '—'}</TableCell><TableCell>{profiles[r.user_id]?.display_name || '—'}</TableCell><TableCell><Button variant="ghost" size="sm" onClick={() => deleteRole(r.id)} className="text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button></TableCell></TableRow>)}
+          {selectedLab && <Card className="mt-4 border-primary/30"><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm">{selectedLab.name} — {zh ? '成員帳號' : 'Lab accounts'}</CardTitle><Button size="sm" variant="ghost" onClick={() => setSelectedLabId('')}>{t('cancel')}</Button></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>{t('username')}</TableHead><TableHead>{t('displayName')}</TableHead><TableHead className="w-44" /></TableRow></TableHeader><TableBody>
+            {labRoles.map(r => <TableRow key={r.id}><TableCell>{profiles[r.user_id]?.username || '—'}</TableCell><TableCell>{profiles[r.user_id]?.display_name || '—'}</TableCell><TableCell><div className="flex gap-1"><Button variant="outline" size="sm" onClick={() => openRoleDialog(profiles[r.user_id] || {user_id:r.user_id,username:null,display_name:''})}>{zh ? '設定權限' : 'Set access'}</Button><Button variant="ghost" size="sm" onClick={() => deleteRole(r.id)} className="text-destructive hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button></div></TableCell></TableRow>)}
             {labRoles.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">{zh ? '尚無成員' : 'No members'}</TableCell></TableRow>}
           </TableBody></Table></CardContent></Card>}
           </CardContent></Card></TabsContent>
@@ -190,6 +209,16 @@ const Admin = () => {
 
           <TabsContent value="assign"><Card><CardHeader><CardTitle className="text-base">{zh ? '將任何既有帳號加入實驗室' : 'Assign any existing account to a lab'}</CardTitle><p className="text-sm text-muted-foreground">{zh ? '包含目前尚未加入實驗室的訪客、其他實驗室成員，也可以選擇 Edward 系統管理員帳號。' : 'Includes unassigned visitors, accounts already in other labs, and the Edward system administrator account.'}</p></CardHeader><CardContent className="space-y-4"><div className="grid grid-cols-1 sm:grid-cols-3 gap-3"><div><Label>{zh ? '實驗室' : 'Lab'}</Label><Select value={assignLabId} onValueChange={setAssignLabId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{labs.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></div><div><Label>{zh ? '帳號' : 'Account'}</Label><Select value={selectedUserId} onValueChange={setSelectedUserId}><SelectTrigger><SelectValue placeholder={zh ? '選擇帳號' : 'Select account'} /></SelectTrigger><SelectContent>{assignable.map(a => <SelectItem key={a.user_id} value={a.user_id}>{a.display_name || a.username} (@{a.username || '—'})</SelectItem>)}</SelectContent></Select></div><div><Label>{zh ? '指派權限' : 'Assign access'}</Label><Select value={assignRole} onValueChange={v => setAssignRole(v as AppRole)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="lab_manager">{zh ? '實驗室管理員' : 'Lab manager'}</SelectItem><SelectItem value="lab_member">{zh ? '實驗室成員' : 'Lab member'}</SelectItem></SelectContent></Select></div></div><Button onClick={assignExisting} disabled={!assignLabId || !selectedUserId || assigning}>{assigning ? '...' : (zh ? '確認指派' : 'Assign account')}</Button>{assignable.length === 0 && <p className="text-sm text-muted-foreground">{zh ? '此實驗室目前沒有其他可指派的帳號。' : 'No additional accounts are available for this lab.'}</p>}</CardContent></Card></TabsContent>
         </Tabs>
+        <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{zh ? '設定帳號在此實驗室的權限' : 'Set account access for this lab'}</DialogTitle></DialogHeader>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">{roleTarget?.display_name || roleTarget?.username || ''}</p>
+              <div><Label>{zh ? '指派權限' : 'Assign access'}</Label><Select value={roleTargetRole} onValueChange={v => setRoleTargetRole(v as AppRole)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="lab_manager">{zh ? '實驗室管理員' : 'Lab manager'}</SelectItem><SelectItem value="lab_member">{zh ? '實驗室成員' : 'Lab member'}</SelectItem></SelectContent></Select></div>
+              <Button className="w-full" onClick={saveRoleChange} disabled={savingRole}>{savingRole ? '...' : t('confirm')}</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
