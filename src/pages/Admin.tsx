@@ -39,7 +39,11 @@ const Admin = () => {
   const [assignRole, setAssignRole] = useState<AppRole>('lab_member');
   const [assignable, setAssignable] = useState<Account[]>([]);
   const [selectedUserId, setSelectedUserId] = useState('');
-  const [assigning, setAssigning] = useState(false);\n  const [roleDialogOpen, setRoleDialogOpen] = useState(false);\n  const [roleTarget, setRoleTarget] = useState<Account | null>(null);\n  const [roleTargetRole, setRoleTargetRole] = useState<AppRole>('lab_member');\n  const [savingRole, setSavingRole] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
+  const [roleTarget, setRoleTarget] = useState<Account | null>(null);
+  const [roleTargetRole, setRoleTargetRole] = useState<AppRole>('lab_member');
+  const [savingRole, setSavingRole] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newUsername, setNewUsername] = useState('');
