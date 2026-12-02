@@ -151,7 +151,7 @@ select{appearance:auto}
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_a1haMBETBFFiG6CF93rrRw_Vosp1Ua3";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const $ = id => document.getElementById(id);
-  let user = null, isAdmin = false, isLabManager = false, labs = [], units = [], myRolesCache = [];
+  let user = null, isAdmin = false, isLabManager = false, labs = [], units = [], myRolesCache = [], editingUnitId = null;
   let bootstrapAttempted = false;
   let bootstrapNotice = "";
   const show = (id, yes=true) => $(id).classList.toggle("hidden",!yes);
@@ -430,9 +430,8 @@ select{appearance:auto}
     const selectedLabRole=myRolesCache.filter(r=>r.lab_id===$("labSelect").value);
     const selectedRoleKey=isAdmin?"myRoleSystemAdmin":selectedLabRole.some(r=>r.role==="lab_manager")?"myRoleLabManager":"myRoleLabMember";
     $("myRoleLabel").textContent=translations[language][selectedRoleKey];
-    show("invitePanel",isAdmin||isLabManager);
-    show("managementCenterButton",isAdmin||isLabManager);
-    show("unitManagementPanel",isAdmin||isLabManager);
+    show("invitePanel",isAdmin||canManageLab($("labSelect").value));
+    show("managementCenterButton",isAdmin||canManageLab($("labSelect").value));
     $("inviteLab").innerHTML=labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join();
     $("inviteRole").innerHTML=isAdmin
       ? '<option value="lab_member">實驗室成員</option><option value="lab_manager">實驗室管理員</option><option value="system_admin">系統管理員</option>'
@@ -447,12 +446,31 @@ select{appearance:auto}
     }
     await loadUnitsAndItems();
   }
+  const canManageLab = labId => !!labId && (isAdmin || myRolesCache.some(r=>r.lab_id===labId && r.role==="lab_manager"));
+  function resetUnitEditor(){
+    editingUnitId=null;
+    $("unitForm").reset();
+    $("layerCount").value=5;
+    $("rackCount").value=4;
+    $("unitSubmit").textContent="新增設備";
+    show("unitCancelEdit",false);
+  }
   async function loadUnitsAndItems(){
     const labId=$("labSelect").value;
+    show("labStoragePanel",!!labId);
+    show("unitFormWrap",canManageLab(labId));
+    if(!canManageLab(labId)) resetUnitEditor();
     $("unitSelect").innerHTML="";
-    if(!labId){$("itemsBody").innerHTML='<tr><td colspan="6" class="muted">目前沒有可使用的實驗室。</td></tr>';return;}
-    const {data:unitRows,error}=await db.from("storage_units").select("id,name,unit_type,layer_count").eq("lab_id",labId).order("name");
-    if(error) throw error; units=unitRows||[];
+    if(!labId){
+      units=[];
+      $("unitsBody").innerHTML='<tr><td colspan="5" class="muted">目前沒有可使用的實驗室。</td></tr>';
+      $("itemsBody").innerHTML='<tr><td colspan="6" class="muted">目前沒有可使用的實驗室。</td></tr>';
+      return;
+    }
+    const {data:unitRows,error}=await db.from("storage_units").select("id,name,unit_type,layer_count,rack_count").eq("lab_id",labId).order("name");
+    if(error) throw error;
+    units=unitRows||[];
+    $("unitsBody").innerHTML=units.length?units.map(u=>'<tr><td>'+esc(u.name)+'</td><td>'+esc(u.unit_type)+'</td><td>'+esc(u.layer_count)+'</td><td>'+esc(u.rack_count)+'</td><td>'+(canManageLab(labId)?'<button type="button" class="secondary" data-edit-unit="'+esc(u.id)+'">調整</button>':'<span class="small">唯讀</span>')+'</td></tr>').join():'<tr><td colspan="5" class="muted">此實驗室尚未建立儲存設備。</td></tr>';
     $("unitSelect").innerHTML=units.map(u=>'<option value="'+esc(u.id)+'" data-type="'+esc(u.unit_type)+'">'+esc(u.name)+'</option>').join();
     const {data:items,error:itemErr}=await db.from("freezer_items").select("id,item_name,category,quantity,freezer_type,storage_unit_id,box_row,box_col,layer,updated_at").eq("lab_id",labId).eq("is_used_up",false).order("updated_at",{ascending:false}).limit(100);
     if(itemErr) throw itemErr;
@@ -461,6 +479,8 @@ select{appearance:auto}
   }
   $("labSelect").onchange=()=>{
     const currentLabRole=(myRolesCache||[]).filter(r=>r.lab_id===$("labSelect").value);
+    show("invitePanel",isAdmin||canManageLab($("labSelect").value));
+    show("managementCenterButton",isAdmin||canManageLab($("labSelect").value));
     const roleKey=isAdmin?"myRoleSystemAdmin":currentLabRole.some(r=>r.role==="lab_manager")?"myRoleLabManager":"myRoleLabMember";
     $("myRoleLabel").textContent=translations[language][roleKey];
     loadUnitsAndItems().catch(e=>appMsg(e.message,"error"));
@@ -504,14 +524,41 @@ select{appearance:auto}
       $("labSelect").onchange();
     }catch(err){appMsg(err.message,"error");}
   };
+  $("unitsBody").onclick=e=>{
+    const button=e.target.closest("[data-edit-unit]");
+    if(!button)return;
+    const unit=units.find(u=>u.id===button.dataset.editUnit);
+    if(!unit||!canManageLab($("labSelect").value))return;
+    editingUnitId=unit.id;
+    $("unitName").value=unit.name;
+    $("unitType").value=unit.unit_type;
+    $("layerCount").value=unit.layer_count;
+    $("rackCount").value=unit.rack_count;
+    $("unitSubmit").textContent="儲存設備調整";
+    show("unitCancelEdit",true);
+    $("unitForm").scrollIntoView({behavior:"smooth",block:"center"});
+  };
+  $("unitCancelEdit").onclick=resetUnitEditor;
   $("unitForm").onsubmit=async e=>{
-    e.preventDefault(); const labId=$("labSelect").value;if(!labId){appMsg("請先建立或加入實驗室。","error");return;}
+    e.preventDefault();
+    const labId=$("labSelect").value;
+    if(!canManageLab(labId)){msg("unitMessage","只有目前實驗室的管理員可以調整設備。","error");return;}
     const type=$("unitType").value;
+    const payload={name:$("unitName").value.trim(),unit_type:type,layer_count:Number($("layerCount").value),rack_count:type==="freezer_4c"?1:Number($("rackCount").value)};
     try{
-      const payload={lab_id:labId,name:$("unitName").value.trim(),unit_type:type,layer_count:Number($("layerCount").value),rack_count:type==="freezer_4c"?1:Number($("rackCount").value),grid_rows:10,grid_cols:10,rack_box_rows:4,rack_box_cols:4,created_by:user.id};
-      const {error}=await db.from("storage_units").insert(payload);if(error)throw error;
-      $("unitName").value="";appMsg("儲存設備已新增。","ok");await loadUnitsAndItems();
-    }catch(err){appMsg(err.message,"error");}
+      if(editingUnitId){
+        const {error}=await db.from("storage_units").update(payload).eq("id",editingUnitId).eq("lab_id",labId);
+        if(error)throw error;
+        msg("unitMessage","設備設定已更新，原有樣品資料保留。","ok");
+      }else{
+        const insertPayload={...payload,lab_id:labId,grid_rows:10,grid_cols:10,rack_box_rows:4,rack_box_cols:4,created_by:user.id};
+        const {error}=await db.from("storage_units").insert(insertPayload);
+        if(error)throw error;
+        msg("unitMessage","儲存設備已新增。","ok");
+      }
+      resetUnitEditor();
+      await loadUnitsAndItems();
+    }catch(err){msg("unitMessage",err.message||"設備儲存失敗。","error");}
   };
   $("itemForm").onsubmit=async e=>{
     e.preventDefault(); const labId=$("labSelect").value,unitId=$("unitSelect").value,unit=units.find(u=>u.id===unitId);
