@@ -35,9 +35,10 @@ select{appearance:auto}
     <div class="field"><label for="username" data-i18n="username">Username</label><input id="username" required minlength="3" maxlength="32" autocomplete="username" pattern="[A-Za-z0-9._-]+" placeholder="Username"></div>
     <div class="field hidden" id="registerEmailField"><label for="registerEmail" data-i18n="emailAddress">Email address</label><input id="registerEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
     <div class="field"><label for="password" data-i18n="password">Password</label><input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Password"></div>
-    <div class="field hidden" id="registerConfirmField"><label for="registerPasswordConfirm" data-i18n="confirmPassword">Confirm password</label><input id="registerPasswordConfirm" type="password" minlength="8" autocomplete="new-password"></div>
+    <div class="field hidden" id="registerConfirmField"><label for="registerPasswordConfirm" data-i18n="confirmPassword">Confirm password</label><input id="registerPasswordConfirm" type="password" minlength="14" autocomplete="new-password"></div>
     <button id="authSubmit" type="submit" style="width:100%" data-i18n="login">登入</button>
   </form>
+  <button id="authModeToggle" class="secondary" type="button" style="width:100%;margin-top:10px" data-i18n="createAccount">Create account</button>
   <form id="forgotForm" class="hidden">
     <h2 data-i18n="forgotPassword">Forgot password</h2>
     <p class="small" data-i18n="forgotPasswordHint">Enter the email address linked to your account. We will send a reset link.</p>
@@ -154,13 +155,14 @@ select{appearance:auto}
       username:"帳號",emailAddress:"電子郵件",password:"密碼",login:"登入",logout:"登出",
       createAccount:"建立帳號",register:"建立帳號",signInInstead:"已有帳號？返回登入",
       myRoleSystemAdmin:"目前權限：系統管理員",myRoleLabManager:"目前權限：實驗室管理員",myRoleLabMember:"目前權限：實驗室成員",
-      forgotPassword:"忘記密碼？",forgotPasswordHint:"輸入帳號綁定的電子郵件，我們會寄送重設連結。",
+      forgotPassword:"忘記密碼？",forgotPasswordHint:"若建立帳號時有填寫電子郵件，請輸入該信箱取得重設連結；未填寫電子郵件的帳號請聯繫系統管理員。",
       sendResetLink:"寄送重設連結",backToLogin:"返回登入",setNewPassword:"設定新密碼",
       firstAdminSetup:"首次系統管理員設定",firstAdminHint:"建立第一位系統管理員帳號，請使用可收信的電子郵件。",
       createAdminAccount:"建立管理員帳號",reservedAdminUsername:"edward 是保留給首次系統管理員的帳號，請使用專用初始化連結。",
-      registrationComplete:"帳號已建立。若收到驗證信，請先完成電子郵件驗證，再登入。",
-      registrationEmailRequired:"建立帳號時必須填寫可收信的電子郵件。",
-      passwordTooShort:"密碼至少需要 8 個字元。",passwordMismatch:"兩次輸入的密碼不一致。",
+      registrationComplete:"帳號已建立。若有填寫電子郵件，請先完成驗證再登入。",
+      registrationEmailOptional:"電子郵件（非必填）",registrationEmailHint:"電子郵件可留空；填寫後可使用忘記密碼功能。未填寫者如忘記密碼，請聯繫系統管理員。",
+      registrationPasswordHint:"新帳號密碼至少需要 14 個字元，不要求大小寫或特殊符號組合。",
+      passwordTooShort:"密碼至少需要 14 個字元。",passwordMismatch:"兩次輸入的密碼不一致。",
       resetEmailSent:"如果此電子郵件已註冊，重設密碼連結將會寄送至該信箱。",
       resetPasswordSuccess:"密碼已更新，請使用新密碼登入。",
       accountSettings:"帳號設定",languagePreference:"介面語言",languageSavedPerAccount:"語言偏好會儲存在你的帳號中。",
@@ -172,13 +174,14 @@ select{appearance:auto}
       username:"Username",emailAddress:"Email address",password:"Password",login:"Sign in",logout:"Sign out",
       createAccount:"Create account",register:"Create account",signInInstead:"Already have an account? Sign in",
       myRoleSystemAdmin:"Your access: System Administrator",myRoleLabManager:"Your access: Lab Manager",myRoleLabMember:"Your access: Lab Member",
-      forgotPassword:"Forgot password?",forgotPasswordHint:"Enter the email address linked to your account. We will send a reset link.",
+      forgotPassword:"Forgot password?",forgotPasswordHint:"Enter the email address added to your account. Accounts created without an email must contact a system administrator for help.",
       sendResetLink:"Send reset link",backToLogin:"Back to sign in",setNewPassword:"Set a new password",
       firstAdminSetup:"First administrator setup",firstAdminHint:"Create the initial system administrator account using an email address you can access.",
       createAdminAccount:"Create administrator account",reservedAdminUsername:"The username edward is reserved for the initial administrator. Use the private setup link instead.",
-      registrationComplete:"Your account has been created. If you receive a verification email, verify your address before signing in.",
-      registrationEmailRequired:"A working email address is required to create an account.",
-      passwordTooShort:"Use at least 8 characters for your password.",passwordMismatch:"The passwords do not match.",
+      registrationComplete:"Your account has been created. If you entered an email, verify it before signing in.",
+      registrationEmailOptional:"Email address (optional)",registrationEmailHint:"You may leave this blank. Adding an email enables password recovery by email; without one, contact a system administrator if you lose access.",
+      registrationPasswordHint:"Use at least 14 characters. No uppercase, lowercase, or symbol combination is required.",
+      passwordTooShort:"Use at least 14 characters for your password.",passwordMismatch:"The passwords do not match.",
       resetEmailSent:"If an account exists for this email, a password reset link will be sent.",
       resetPasswordSuccess:"Your password has been updated. Please sign in with your new password.",
       accountSettings:"Account settings",languagePreference:"Language preference",languageSavedPerAccount:"Your language preference is saved to your account.",
@@ -206,7 +209,7 @@ select{appearance:auto}
     if (accountLanguage) accountLanguage.value = language;
   }
   function setAuthMode(nextMode) {
-    authMode = ["register","forgot","reset"].includes(nextMode) ? nextMode : "login";
+    authMode = ["register","forgot","reset","bootstrap"].includes(nextMode) ? nextMode : "login";
     const registering = authMode === "register";
     const forgot = authMode === "forgot";
     const resetting = authMode === "reset";
@@ -215,21 +218,25 @@ select{appearance:auto}
     show("forgotForm", forgot);
     show("resetForm", resetting);
     show("adminSetupForm", bootstrapping);
-    show("authModeToggle", false);
+    show("authModeToggle", authMode === "login" || registering);
     show("forgotPasswordButton", authMode === "login");
     show("registerEmailField", registering);
     show("registerConfirmField", registering);
-    $("registerEmail").required = registering;
+    $("registerEmail").required = false;
+    $("registerEmail").setAttribute("data-i18n-placeholder", "emailAddress");
     $("registerPasswordConfirm").required = registering;
-    $("password").setAttribute("minlength", "8");
+    $("password").setAttribute("minlength", registering ? "14" : "8");
+    $("registerPasswordConfirm").setAttribute("minlength", "14");
     $("password").setAttribute("autocomplete", registering ? "new-password" : "current-password");
     $("authSubmit").setAttribute("data-i18n", registering ? "register" : "login");
+    $("authModeToggle").setAttribute("data-i18n", registering ? "signInInstead" : "createAccount");
 
     applyLanguage(language);
     clearMsg("authMessage");
   }
   applyLanguage("en");
   setAuthMode(new URLSearchParams(window.location.search).has("admin-setup") ? "bootstrap" : "login");
+  $("authModeToggle").onclick=()=>setAuthMode(authMode === "register" ? "login" : "register");
   $("forgotPasswordButton").onclick=()=>setAuthMode("forgot");
   $("forgotBack").onclick=()=>setAuthMode("login");
   $("authForm").onsubmit=async e=>{
@@ -239,19 +246,21 @@ select{appearance:auto}
       if(authMode==="register"){
         const email=$("registerEmail").value.trim().toLowerCase();
         if(username.toLowerCase()==="edward") throw new Error(translations[language].reservedAdminUsername);
-        if(!email) throw new Error(translations[language].registrationEmailRequired);
-        if(password.length<8) throw new Error(translations[language].passwordTooShort);
+        if(password.length<14) throw new Error(translations[language].passwordTooShort);
         if(password!==$("registerPasswordConfirm").value) throw new Error(translations[language].passwordMismatch);
-        const {data,error}=await db.auth.signUp({email,password,options:{
-          data:{username:username.toLowerCase(),display_name:username},
-          emailRedirectTo:window.location.origin+window.location.pathname
+        const {data,error}=await db.functions.invoke("register-visitor",{body:{
+          username:username.toLowerCase(),password,email:email||null,display_name:username
         }});
-        if(error) throw error;
-        if(data.session){
-          await loadWorkspace();
-        }else{
+        if(error||data?.error) throw new Error(data?.error||error?.message||"Registration failed.");
+        if(data?.requires_email_confirmation){
           setAuthMode("login");
           msg("authMessage",translations[language].registrationComplete,"ok");
+        }else{
+          const {data:loginData,error:loginError}=await db.functions.invoke("username-login",{body:{username,password}});
+          if(loginError||loginData?.error||!loginData?.session) throw new Error("Account created. Please sign in with your new username and password.");
+          const {error:setError}=await db.auth.setSession({access_token:loginData.session.access_token,refresh_token:loginData.session.refresh_token});
+          if(setError) throw setError;
+          await loadWorkspace();
         }
       }else{
         let session;
@@ -280,7 +289,7 @@ select{appearance:auto}
     const password=$("adminSetupPassword").value;
     const confirm=$("adminSetupConfirm").value;
     if(!token){msg("authMessage","Invalid first-admin setup link.","error");return;}
-    if(password.length<8){msg("authMessage",translations[language].passwordTooShort,"error");return;}
+    if(password.length<14){msg("authMessage",translations[language].passwordTooShort,"error");return;}
     if(password!==confirm){msg("authMessage",translations[language].passwordMismatch,"error");return;}
     const submit=$("adminSetupForm").querySelector('button[type="submit"]');submit.disabled=true;
     bootstrapAttempted = true;
@@ -322,7 +331,7 @@ select{appearance:auto}
   $("resetForm").onsubmit=async e=>{
     e.preventDefault();clearMsg("authMessage");
     const next=$("resetPassword").value, confirm=$("resetPasswordConfirm").value;
-    if(next.length<8){msg("authMessage",translations[language].passwordTooShort,"error");return;}
+    if(next.length<14){msg("authMessage",translations[language].passwordTooShort,"error");return;}
     if(next!==confirm){msg("authMessage",translations[language].passwordMismatch,"error");return;}
     const submit=$("resetForm").querySelector('button[type="submit"]');submit.disabled=true;
     try{
@@ -357,7 +366,7 @@ select{appearance:auto}
     const currentPassword=$("currentPassword").value;
     const newPassword=$("newPassword").value;
     const confirmPassword=$("confirmPassword").value;
-    if(newPassword.length<8){msg("passwordMessage",translations[language].passwordTooShort,"error");return;}
+    if(newPassword.length<14){msg("passwordMessage",translations[language].passwordTooShort,"error");return;}
     if(newPassword!==confirmPassword){msg("passwordMessage",translations[language].passwordMismatch,"error");return;}
     const submit=$("passwordForm").querySelector('button[type="submit"]');
     submit.disabled=true;
