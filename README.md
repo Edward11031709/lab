@@ -4,15 +4,15 @@ React + TypeScript + Vite 前端，使用 Supabase Auth、Postgres、RLS 與 Sto
 
 ## 目前部署策略
 
-採全新部署；舊帳號、樣品、設備與檔案日後再依匯入規格轉換，不會在這個階段搬移。
+採全新部署；舊帳號與密碼不搬移，實驗室業務資料依核對後的轉換規格匯入。匯入不得覆蓋新站管理員或現有資料。
 
 ## Supabase
 
 - Project ref: `bmwhsjmwqgccyadqphgc`
 - Project URL: `https://bmwhsjmwqgccyadqphgc.supabase.co`
 - 前端只使用 publishable key；禁止使用 service-role / secret key。
-- **完全不開放公開註冊**：首頁只有登入與忘記密碼，沒有訪客申請入口；`register-visitor` 端點拒絕建立帳號。所有帳號只能由系統管理員或所屬實驗室管理員建立／指派。
-- 由系統管理員建立實驗室並指派實驗室管理員；實驗室管理員只能管理所屬實驗室及建立成員帳號。
+- **公開註冊政策已確認但尚未完成實作**：任何人可建立未指派訪客帳號；訪客沒有任何實驗室權限，管理員指派後才可使用實驗室功能。公開註冊不能自行選角色或實驗室。
+- 由系統管理員建立實驗室並指派實驗室管理員；管理員指派人員時可選自己（含 Edward）或目前已存在的帳號。實驗室管理員只能管理所屬實驗室及建立／指派一般成員。
 - 建立帳號時 Email 為選填。未填 Email 的帳號以 username/password 登入；因沒有可收信地址，無法使用 Email 忘記密碼流程。
 
 ## 本機開發
