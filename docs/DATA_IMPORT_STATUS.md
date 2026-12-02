@@ -40,7 +40,7 @@
 
 ## 下一步與阻擋事項
 
-必須先取得可解析的 plain SQL 匯出，或可逐表匯出的 CSV/Excel（至少要有完整業務資料、外鍵 ID、操作者 ID 與原 lab ID），才能可靠產生匯入映射、筆數對帳與 SQL migration。若使用 plain SQL，請勿包含 Auth 使用者密碼雜湊、sessions、secrets 或 scheduler credentials；舊帳號本次不搬移。
+下一步由助理繼續尋找可用的 PostgreSQL custom archive 解析／轉換環境。使用者已明確希望由助理完成資料轉換，不要求使用者手動操作。轉換時只處理 public 業務資料，排除舊 Auth 帳號、密碼雜湊、sessions、secrets 與 scheduler credentials；完成 TOC、筆數、外鍵及人員對應核對後才產生匯入 SQL。
 
 ## 已知待確認
 
