@@ -10,10 +10,26 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
+      admin_bootstrap_tokens: {
+        Row: {
+          created_at: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
       backup_download_log: {
         Row: {
           backup_id: string
@@ -21,6 +37,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           backup_id: string
           created_at?: string
@@ -76,6 +93,7 @@ export type Database = {
           user_id: string
           zone: number | null
         }
+        ComputedFields: never
         Insert: {
           box_col: number
           box_row: string
@@ -177,6 +195,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_time: string
@@ -226,6 +245,7 @@ export type Database = {
           lab_id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -255,17 +275,18 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           item_id: string | null
           item_name: string
           lab_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           item_id?: string | null
           item_name?: string
@@ -275,13 +296,21 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           item_id?: string | null
           item_name?: string
           lab_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "item_audit_log_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       item_operation_history: {
         Row: {
@@ -297,6 +326,7 @@ export type Database = {
           undone_at: string | null
           undone_by: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -323,7 +353,15 @@ export type Database = {
           undone_at?: string | null
           undone_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "item_operation_history_lab_id_fkey"
+            columns: ["lab_id"]
+            isOneToOne: false
+            referencedRelation: "labs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lab_backup_runs: {
         Row: {
@@ -335,6 +373,7 @@ export type Database = {
           row_count: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -372,6 +411,7 @@ export type Database = {
           note: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duty_user?: string | null
@@ -412,6 +452,7 @@ export type Database = {
           note: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_presenter?: string | null
@@ -454,6 +495,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -471,19 +513,20 @@ export type Database = {
           created_at: string
           id: string
           job_name: string
-          result: Json
+          result: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           job_name: string
-          result?: Json
+          result?: NonNullable<Json>
         }
         Update: {
           created_at?: string
           id?: string
           job_name?: string
-          result?: Json
+          result?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -495,6 +538,7 @@ export type Database = {
           user_id: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string
@@ -526,6 +570,7 @@ export type Database = {
           rack_row: number
           storage_unit_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_user_id?: string | null
           box_name?: string
@@ -571,11 +616,34 @@ export type Database = {
           },
         ]
       }
+      registration_attempts: {
+        Row: {
+          created_at: string
+          id: number
+          ip_hash: string
+          username_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          ip_hash: string
+          username_hash: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          ip_hash?: string
+          username_hash?: string
+        }
+        Relationships: []
+      }
       scheduled_job_credentials: {
         Row: {
           job_name: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           job_name: string
           token?: string
@@ -601,6 +669,7 @@ export type Database = {
           rack_count: number
           unit_type: Database["public"]["Enums"]["storage_unit_type"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -651,6 +720,7 @@ export type Database = {
           zone_name: string
           zone_row: number
         }
+        ComputedFields: never
         Insert: {
           assigned_user_id?: string | null
           created_at?: string
@@ -658,9 +728,9 @@ export type Database = {
           lab_id?: string | null
           layer: number
           storage_unit_id: string
-          zone_col: number
+          zone_col?: number
           zone_name?: string
-          zone_row: number
+          zone_row?: number
         }
         Update: {
           assigned_user_id?: string | null
@@ -697,6 +767,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           lab_id?: string | null
@@ -725,24 +796,35 @@ export type Database = {
     }
     Functions: {
       assign_lab_user: {
-        Args: { _lab_id: string; _role: Database["public"]["Enums"]["app_role"]; _user_id: string }
+        Args: {
+          _lab_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
         Returns: string
+      }
+      claim_first_admin: {
+        Args: { _token_hash: string; _user_id: string }
+        Returns: boolean
       }
       get_assignable_users: {
         Args: { _lab_id: string }
-        Returns: { display_name: string; user_id: string; username: string }[]
+        Returns: {
+          display_name: string
+          user_id: string
+          username: string
+        }[]
       }
       get_lab_members: {
         Args: { _lab_id: string }
-        Returns: { display_name: string; user_id: string; username: string }[]
-      }
-      remove_lab_user: { Args: { _lab_id: string; _user_id: string }; Returns: boolean }
-      set_lab_user_role: {
-        Args: { _lab_id: string; _role: Database["public"]["Enums"]["app_role"]; _user_id: string }
-        Returns: string
+        Returns: {
+          display_name: string
+          user_id: string
+          username: string
+        }[]
       }
       get_unassigned_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           display_name: string
           user_id: string
@@ -760,14 +842,17 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin: { Args: { _user_id: string }; Returns: boolean }
-      record_backup_download: {
-        Args: { _backup_id: string }
-        Returns: undefined
-      }
-      undo_item_operation: { Args: { _operation_key: string }; Returns: number }
-      verify_scheduled_job: {
-        Args: { _job: string; _token: string }
+      remove_lab_user: {
+        Args: { _lab_id: string; _user_id: string }
         Returns: boolean
+      }
+      set_lab_user_role: {
+        Args: {
+          _lab_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: string
       }
     }
     Enums: {
