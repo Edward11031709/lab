@@ -842,6 +842,10 @@ export type Database = {
         Returns: boolean
       }
       is_system_admin: { Args: { _user_id: string }; Returns: boolean }
+      record_backup_download: {
+        Args: { _backup_id: string }
+        Returns: undefined
+      }
       remove_lab_user: {
         Args: { _lab_id: string; _user_id: string }
         Returns: boolean
@@ -853,6 +857,11 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      undo_item_operation: { Args: { _operation_key: string }; Returns: number }
+      verify_scheduled_job: {
+        Args: { _job: string; _token: string }
+        Returns: boolean
       }
     }
     Enums: {
