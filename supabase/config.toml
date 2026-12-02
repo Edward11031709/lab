@@ -6,13 +6,13 @@ verify_jwt = false
 [functions.create-user]
 verify_jwt = true
 
+[functions.username-login]
+verify_jwt = false
+
 [functions.cleanup-guests]
 verify_jwt = false
 
 [functions.weekly-backup]
-verify_jwt = false
-
-[functions.username-login]
 verify_jwt = false
 
 [functions.bootstrap-first-admin]
