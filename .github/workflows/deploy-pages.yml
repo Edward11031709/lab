@@ -39,6 +39,10 @@ jobs:
           bun-version: latest
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bunx tsc -b
+      - name: Run unit tests
+        run: bun run test
       - name: Build React app
         run: bun run build
         env:
