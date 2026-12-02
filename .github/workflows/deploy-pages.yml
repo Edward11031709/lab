@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -20,28 +20,31 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Restore full React app source (one-time migration)
+        if: ${{ hashFiles('package.json') == '' }}
+        run: |
+          test -f lab-frontend-complete.tar.zst
+          zstd -d --stdout lab-frontend-complete.tar.zst | tar -xf -
+          rm lab-frontend-complete.tar.zst
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Restore full React frontend source"
+          git push origin HEAD:main
+      - name: Verify full app source
+        run: test -f package.json && test -f src/main.tsx
       - name: Setup Bun
-        if: ${{ hashFiles('package.json') != '' }}
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
       - name: Install dependencies
-        if: ${{ hashFiles('package.json') != '' }}
         run: bun install --frozen-lockfile
       - name: Build React app
-        if: ${{ hashFiles('package.json') != '' }}
         run: bun run build
         env:
           VITE_SUPABASE_URL: https://bmwhsjmwqgccyadqphgc.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_a1haMBETBFFiG6CF93rrRw_Vosp1Ua3
-      - name: Prepare static starter when full app is not uploaded yet
-        if: ${{ hashFiles('package.json') == '' }}
-        run: |
-          mkdir -p dist
-          cp index.html dist/index.html
-          cp index.html dist/404.html
-      - name: Add SPA fallback for React build
-        if: ${{ hashFiles('package.json') != '' }}
+      - name: Add SPA fallback
         run: cp dist/index.html dist/404.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
