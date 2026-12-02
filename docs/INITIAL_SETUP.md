@@ -1,77 +1,75 @@
 # 首次部署與初始化
 
-目前採用全新部署。舊帳號與密碼不搬移；研究業務資料將在備份內容核對及人員對應後匯入。**公開註冊政策已確認但尚未實作**：一般使用者可建立未指派訪客帳號，預設沒有任何實驗室資料存取權；系統管理員或所屬實驗室管理員指派後才可使用。系統管理員負責建立實驗室並指派實驗室管理員；實驗室管理員負責管理所屬實驗室及建立／指派成員帳號。
+## 專案位置
+- GitHub：`Edward11031709/lab`
+- Pages：https://edward11031709.github.io/lab/
+- Supabase Project ref：`bmwhsjmwqgccyadqphgc`
+- Supabase URL：https://bmwhsjmwqgccyadqphgc.supabase.co
 
-## Supabase 專案
+## 前端部署
+完整 React 前端已匯入 repository。GitHub Actions workflow 位於 `.github/workflows/deploy-pages.yml`，部署前依序執行：
+1. `bun install --frozen-lockfile`
+2. `bunx tsc -b`
+3. `bun run test`
+4. `bun run build`
+5. 上傳 Pages artifact 並部署
 
-- Project ref: `bmwhsjmwqgccyadqphgc`
-- URL: `https://bmwhsjmwqgccyadqphgc.supabase.co`
-- 使用者以 username 或註冊電子郵件登入。
-- 註冊者預設沒有任何實驗室角色；必須由管理員指派後才能讀取實驗室資料。
-- 密碼不要求大小寫、數字或符號混合；網站目前只要求至少 8 個字元。
+GitHub Pages URL 已設為 `https://edward11031709.github.io/lab/`。Supabase Auth URL Configuration 應允許此網站及其子路徑作為 redirect URL。
 
-## 建立帳號與登入
+## 帳號與登入
+- 登入可使用 username 或真實 Email。
+- 公開註冊已部署：只建立 unassigned visitor，不接受 role 或 lab_id，不會建立 user_roles。
+- 註冊欄位：username、display name、password；Email 選填。
+- username 需 3–32 位英數字、句點、底線或連字號；密碼 8–128 字元。
+- 註冊防濫用：每個來源 IP 每小時最多 5 次、每個 username 每小時最多 3 次；只保存雜湊後的 IP/username。
+- 未填真實 Email 的帳號以內部不可收信的 Auth email 身分登入；忘記密碼郵件只適用有真實 Email 的帳號。
+- 登入後右上角「帳號設定」可編輯顯示名稱、語言偏好與密碼。
+- 新帳號沒有任何實驗室資料權限，直到系統管理員或所屬實驗室管理員指派。
 
-1. 系統管理員先建立實驗室，再於「邀請使用者」中選擇該實驗室並指派實驗室管理員。
-2. 系統管理員可建立系統管理員、實驗室管理員或實驗室成員；也可輸入既有 username，直接為既有帳號新增實驗室角色。
-3. 實驗室管理員只能建立所屬實驗室的成員，不能建立管理員或其他實驗室帳號。
-4. 實驗室管理員可管理該實驗室的儲存設備、儀器等；成員依一般成員權限使用。
-5. 帳號建立後，透過安全管道將登入名稱與初始密碼交給使用者。
-6. Email 為選填；未填時會建立內部不可收信的 Auth email 身分，使用者仍可用 username/password 登入，但無法透過 Email 忘記密碼。
-7. 公開註冊應建立無任何 user_roles 的訪客帳號；註冊者不得指定角色或實驗室。此流程尚未部署，現有 register-visitor 端點目前仍拒絕建立帳號。
+## 角色與管理中心
+- 系統管理員建立實驗室，並可指派任何既有帳號（包含 Edward）成為該實驗室的 manager 或 member。
+- 實驗室管理員只管理所屬實驗室，只能建立／指派一般成員，不得建立其他管理員。
+- 角色名稱只顯示給帳號本人；其他帳號的頁面不顯示其角色。
+- 右上角「管理中心」依登入者權限導向系統管理或所屬實驗室管理。
+- Dashboard 依實驗室分組顯示冰箱與儲存設備；管理員可從各 lab 下方的設備管理介面新增與調整設備。
 
-使用者可用 username 或 email 登入。只有有填寫真實 Email 的帳號可使用郵件重設密碼。登入後從右上角「帳號設定」管理基本資訊、語言偏好及密碼；系統管理員與實驗室管理員從右上角「管理中心」進入其有權限的管理功能。
+## 已存在的帳號與資料
+- 已存在 system_admin 帳號 username：`edward`。
+- 已存在實驗室：`test`。
+- 不得重建、刪除或覆蓋這兩筆資料。
+- 目前沒有已匯入的舊業務資料。
 
-## 角色顯示與隱私
+## Edge Functions
+已部署：
+- `register-visitor`：公開註冊未指派訪客。
+- `username-login`：username/password 登入，使用 publishable key 或相容 anon key。
+- `create-user`：system_admin 可建立 manager/member；lab_manager 只可建立所屬 lab member。
+- `bootstrap-first-admin`：一次性初始化第一位系統管理員。
+- `weekly-backup`：私有 Excel 業務資料備份。
+- `cleanup-guests`：清理超過 30 天且沒有任何 lab role 的公開訪客；函式已部署但未排程。
 
-- 系統管理員、實驗室管理員、實驗室成員是前台顯示的三種角色。
-- PI 不需登入操作，也不會被指派系統權限；資料庫舊 `pi` enum 僅為歷史相容，PI 專屬 RLS 權限已撤除，不屬於目前三種角色。新實驗室由系統管理員另行指派 `lab_manager`。
-- 角色標示只出現在登入者自己的 Account settings。
-- `user_roles` RLS 只允許本人與系統管理員讀取角色紀錄；一般同實驗室成員不能查看彼此權限。
+## 資料庫安全與稽核
+- profiles 直接 SELECT 限本人與 system_admin；同實驗室使用者名稱透過 get_lab_members RPC 取得。
+- get_assignable_users、assign_lab_user、set_lab_user_role、remove_lab_user 均在資料庫端檢查 system_admin／lab_manager 權限。
+- item_operation_history trigger 已補上；undo_item_operation 在伺服器端驗證狀態與授權。
+- record_backup_download 由伺服器端檢查完成狀態及 lab_manager/system_admin 權限。
+- RLS 仍是最終安全邊界；前端顯示／隱藏按鈕不構成授權。
 
-## 第一位系統管理員（目前專案狀態）
+## 備份排程
+- 已啟用每週一台灣時間 02:00 的備份排程。
+- 每個 lab 產生一份 Excel，包含設備、盒位、區域、樣品、儀器、預約、會議、值日、稽核與操作歷史。
+- 備份放在 private Storage bucket `lab-backups`，保留最近 84 天。
+- 已實際觸發測試：test lab 備份成功，row_count=0。
+- 備份屬業務資料備份，不包含 Auth 帳號、密碼、完整資料庫設定或所有 Storage 物件。
 
-**已建立**
+## 訪客自動清理
+清理函式只針對可信公開註冊標記、建立超過 30 天且沒有任何 lab role 的帳號。**每日 cron 尚未啟用**，因為這會刪除使用者帳號；需先取得專案負責人明確同意。
 
-- 已存在 username `edward` 的帳號，Email 已完成驗證。
-- 已指派 `system_admin` 角色（`lab_id = NULL`），並已確認資料庫角色紀錄。
-- 初始密碼是建立該帳號時由帳號持有人自行輸入的密碼；系統不會讀取或保存明文密碼。
-- 一次性管理員初始化 token 已成功消耗，不能再次使用。
-- 登入後可在 Account settings 修改密碼。
+## Migration 注意事項
+2026-12-02 新增的 migration 已套用至 live Supabase 並放入 repository。較早期 migration history 曾有歷史差異；完成完整核對前，不得執行 `supabase db push`、`db reset` 或整庫 restore。
 
-一般訪客註冊不得使用保留帳號名稱 `edward`。
-
-## 後端帳號流程
-
-- `username-login`：以 username 安全解析 Auth 帳號並驗證密碼，不回傳使用者 Email。
-- `create-user`：system_admin 可建立實驗室管理員／成員或為既有帳號指派角色；lab_manager 僅可建立所屬實驗室成員；Email 選填。
-- `bootstrap-first-admin`：使用一次性 token、網站建立帳號流程及資料庫原子 claim，建立第一位 username 為 `edward` 的 system_admin。
-- `register-visitor`：目前仍封鎖公開註冊；待完成安全訪客註冊流程後才可開放。
-- `claim_first_admin`：資料庫端原子消耗一次性 token，且僅在尚無 system_admin 時指派第一位管理員。
-
-## 已完成的後端初始化
-
-- profiles、labs、user_roles、freezer_items
-- storage_units、rack_boxes、storage_zones
-- instruments、instrument_bookings
-- lab_meetings、lab_duties
-- item_audit_log、item_operation_history
-- lab_backup_runs、backup_download_log、maintenance_runs、scheduled_job_credentials
-- RLS 已啟用；庫存及實驗室資料依角色與實驗室範圍限制
-- 私有 Storage bucket：`lab-backups`
-- Edge Functions：`register-visitor`、`create-user`、`username-login`、`bootstrap-first-admin`
-
-## Email 與回呼設定注意事項
-
-密碼重設與新帳號驗證需要 Supabase Auth 能寄送郵件，且 Auth URL allowlist 必須允許 `https://edward11031709.github.io/lab/`。目前可由程式設定回呼網址，但尚未透過真實信箱完成端到端驗證；若專案尚未配置可用 SMTP，寄信會受 Supabase 郵件服務設定限制。這部分不能靠前端程式繞過。
-
-## 舊資料匯入狀態
-
-- 使用者已選擇不搬移舊帳號；只匯入業務資料。
-- 目前備份檔是 PostgreSQL custom-format（PGDMP）檔案，不是可直接檢視的 SQL 文字。現有工作環境沒有 pg_restore，因此尚不能可靠列出備份表格、筆數及人員對應。
-- 目前新資料庫已有 1 個實驗室（名稱 test）、1 個系統管理員 edward；儲存設備、紙盒、區域、樣品、儀器、預約、會議、值日與操作紀錄目前為 0 筆。匯入前必須保留這些既有資料。
-- 不得將備份整體 restore 到目前專案。
-
-## GitHub Pages
-
-Repository 使用 GitHub Actions 部署。完整前端原始碼尚未逐檔推進 repository；目前 GitHub Pages 仍是輕量先行工作台，不是原版完整 React 系統。Edge Functions 的 guest cleanup、weekly backup 及排程尚未部署。未完成端到端測試前，不代表系統已可正式營運。
+## 舊資料轉換
+- 已確認不搬移舊 Auth 帳號，只轉換業務資料。
+- 使用者提供的備份為 PostgreSQL custom-format（PGDMP），不是純 SQL；目前尚未完成 TOC／表格筆數／舊人員對應解析。
+- 尚未匯入任何舊資料，也沒有覆蓋現有 edward 或 test。
+- 詳見 `docs/DATA_IMPORT_STATUS.md`。
