@@ -11,6 +11,7 @@
 :root{color-scheme:dark;--bg:#080f1b;--panel:#101d2d;--panel2:#17283d;--line:#293d54;--text:#edf4fc;--muted:#9bacc0;--accent:#8ac4dc;--accent2:#c0e1ee;--danger:#ff9a9a;--ok:#92d6b1}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 8%,#203c55 0,transparent 38%),radial-gradient(ellipse at 88% 30%,#192c43 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#7897b515 1px,transparent 1px),linear-gradient(90deg,#7897b515 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,#000,transparent 75%)}
 header{display:flex;align-items:center;justify-content:space-between;padding:18px max(20px,calc((100vw - 1180px)/2));border-bottom:1px solid #26394f;background:#091321d9;position:sticky;top:0;backdrop-filter:blur(16px);z-index:2}
+.brand{font-size:18px;font-weight:800;letter-spacing:.04em}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.16em}.top-actions{justify-content:flex-end}.top-actions button{white-space:nowrap}.top-actions #who{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand{font-size:19px;font-weight:750;letter-spacing:.03em}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.14em}
 main{width:min(560px,100%);margin:0 auto;padding:24px 20px;position:relative;z-index:1;min-height:calc(100vh - 75px);display:flex;align-items:center}.home-layout{display:flex;flex-direction:column;align-items:stretch;width:100%;min-height:0}.auth-heading{text-align:center;margin-bottom:22px}.brand-mark{font-size:32px;font-weight:800;letter-spacing:.18em;color:#c0e1ee;margin-bottom:14px}.auth-card{max-width:100%;padding:30px}.auth-card h1{font-size:23px;margin-bottom:8px}.auth-card .field{margin:16px 0}.auth-card .small{text-align:center;margin-top:18px}.hero-kicker{display:inline-flex;align-items:center;gap:9px;border:1px solid #45647b;border-radius:99px;padding:6px 12px;color:#c1dce9;background:#14283a;font-size:12px;letter-spacing:.12em}.hero-dot{width:7px;height:7px;border-radius:50%;background:#91d7b8;box-shadow:0 0 12px #91d7b8}.hero-title{font-size:clamp(32px,4.5vw,48px);line-height:1.2;letter-spacing:-.035em;margin:16px 0 12px;max-width:760px}.hero-title span{background:linear-gradient(100deg,#f3f7fc 8%,#9cc9dd 55%,#c5d5f0);background-clip:text;color:transparent}.hero-copy{font-size:16px;line-height:1.75;color:#b0c1d2;max-width:820px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 22px}.hero-actions button{padding:12px 20px}.hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:100%}.hero-stat{border-left:1px solid #456078;padding:2px 0 2px 14px}.hero-stat strong{display:block;font-size:17px;color:#e2edf6}.hero-stat small{color:#91a6bb;font-size:12px}.feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px;max-width:100%}.feature{border:1px solid #293e54;background:#101d2bc9;border-radius:12px;padding:13px 14px}.feature-icon{font-size:17px;margin-bottom:5px}.feature strong{display:block;font-size:13px}.feature small{display:block;color:#94a9bc;font-size:11px;margin-top:2px}.auth-card{background:linear-gradient(155deg,#172a3eeb,#0d1928f2);border:1px solid #3a536b;border-radius:16px;padding:22px;box-shadow:0 16px 40px #0004;max-width:560px;width:100%;margin:0 auto}.auth-card h1{font-size:24px}.auth-card .tabs button{padding:11px}.auth-card button[type=submit]{padding:13px}.panel{background:linear-gradient(145deg,#14243a,#101a2a);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 16px 45px #0003}
 h1{font-size:26px;margin:0 0 8px}h2{font-size:18px;margin:0 0 16px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
@@ -27,7 +28,7 @@ select{appearance:auto}
 </style>
 </head>
 <body>
-<header><div class="top-actions"><span id="who" class="small"></span><button id="logout" class="secondary hidden" data-i18n="logout">Sign out</button></div></header>
+<header><div class="brand">Lab <small>LAB MANAGEMENT</small></div><div class="top-actions"><span id="who" class="small"></span><button id="accountSettingsButton" class="secondary hidden" type="button">帳號設定</button><button id="managementCenterButton" class="secondary hidden" type="button">管理中心</button><button id="logout" class="secondary hidden" data-i18n="logout">Sign out</button></div></header>
 <main>
 <div class="home-layout" id="homeLayout">
 <section id="auth" class="panel auth-card">
@@ -65,8 +66,15 @@ select{appearance:auto}
 <section id="app" class="hidden">
   <div class="section-head"><div><h1>工作台</h1><div id="welcome" class="muted">你的實驗室工作空間</div></div><div class="row" style="max-width:360px"><select id="labSelect" aria-label="選擇實驗室"></select></div></div>
   <div id="appMessage" class="notice hidden"></div>
-  <section id="accountSettings" class="panel" style="margin-bottom:16px">
-    <h2 data-i18n="accountSettings">Account settings</h2>
+  <section id="accountSettings" class="panel hidden" style="margin-bottom:16px">
+    <div class="section-head"><h2 style="margin:0">帳號設定與基本資訊</h2><button id="closeAccountSettings" class="secondary" type="button">收起</button></div>
+    <form id="profileForm" class="grid">
+      <div class="field"><label for="accountDisplayName">顯示名稱</label><input id="accountDisplayName" maxlength="60" required></div>
+      <div class="field"><label for="accountUsername">登入帳號</label><input id="accountUsername" readonly></div>
+      <div class="field"><label for="accountEmail">電子郵件</label><input id="accountEmail" readonly><p class="small">電子郵件目前僅供帳號識別與密碼重設使用。</p></div>
+      <div class="field" style="display:flex;align-items:end"><button type="submit">儲存基本資訊</button></div>
+    </form>
+    <div id="profileMessage" class="notice hidden"></div>
     <p id="myRoleLabel" class="small" aria-live="polite"></p>
     <div class="grid">
       <div class="field">
@@ -86,6 +94,8 @@ select{appearance:auto}
       </div>
     </div>
   </section>
+  <section id="managementCenter" class="hidden" style="margin-bottom:16px">
+  <div class="section-head"><div><h2 style="margin:0">管理中心</h2><p class="small">依照你的管理權限顯示可使用的管理功能。</p></div><button id="closeManagementCenter" class="secondary" type="button">收起</button></div>
   <div id="adminPanel" class="panel hidden" style="margin-bottom:16px">
     <h2>系統管理員｜建立實驗室</h2>
     <form id="labForm" class="row"><input id="labName" required maxlength="100" placeholder="實驗室名稱"><button type="submit">建立實驗室</button></form><p class="small">建立完成後，請由系統管理員在「邀請使用者」中指派該實驗室的管理員。</p>
@@ -104,6 +114,7 @@ select{appearance:auto}
     </form>
     <div id="inviteMessage" class="notice hidden"></div>
   </div>
+  </section>
   <div class="grid">
     <section id="unitManagementPanel" class="panel">
       <h2>新增儲存設備</h2>
@@ -304,6 +315,35 @@ select{appearance:auto}
     finally{submit.disabled=false;}
   };
   $("logout").onclick=()=>db.auth.signOut();
+  $("accountSettingsButton").onclick=()=>{
+    const opening=$("accountSettings").classList.contains("hidden");
+    show("accountSettings",opening);
+    show("managementCenter",false);
+    if(opening)$("accountSettings").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  $("closeAccountSettings").onclick=()=>show("accountSettings",false);
+  $("managementCenterButton").onclick=()=>{
+    const opening=$("managementCenter").classList.contains("hidden");
+    show("managementCenter",opening);
+    show("accountSettings",false);
+    if(opening)$("managementCenter").scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  $("closeManagementCenter").onclick=()=>show("managementCenter",false);
+  $("profileForm").onsubmit=async e=>{
+    e.preventDefault();
+    const display_name=$("accountDisplayName").value.trim();
+    if(!display_name){msg("profileMessage","顯示名稱不可空白。","error");return;}
+    const submit=$("profileForm").querySelector('button[type="submit"]');
+    submit.disabled=true;
+    try{
+      const {error}=await db.from("profiles").update({display_name}).eq("user_id",user.id);
+      if(error)throw error;
+      $("who").textContent=display_name;
+      $("welcome").textContent="歡迎，"+display_name;
+      msg("profileMessage","基本資訊已更新。","ok");
+    }catch(err){msg("profileMessage",err.message||"無法更新基本資訊。","error");}
+    finally{submit.disabled=false;}
+  };
   $("accountLanguage").onchange=async e=>{
     const next=e.target.value;
     const previous=language;
@@ -365,6 +405,13 @@ select{appearance:auto}
     const savedLanguage = user.user_metadata?.language_preference;
     applyLanguage(savedLanguage === "zh-TW" ? "zh-TW" : "en");
     const {data:profile}=await db.from("profiles").select("display_name,username").eq("user_id",user.id).maybeSingle();
+    $("accountDisplayName").value=profile?.display_name||"";
+    $("accountUsername").value=profile?.username||"";
+    $("accountEmail").value=user.email||"未設定";
+    show("accountSettingsButton",true);
+    show("managementCenterButton",false);
+    show("accountSettings",false);
+    show("managementCenter",false);
     $("who").textContent=profile?.display_name||profile?.username||user.email||"";
     $("welcome").textContent="歡迎，"+(profile?.display_name||profile?.username||"使用者");
     const {data:admin,error:adminErr}=await db.rpc("is_system_admin",{_user_id:user.id}); isAdmin=!!admin&&!adminErr; show("adminPanel",isAdmin);
@@ -384,6 +431,7 @@ select{appearance:auto}
     const selectedRoleKey=isAdmin?"myRoleSystemAdmin":selectedLabRole.some(r=>r.role==="lab_manager")?"myRoleLabManager":"myRoleLabMember";
     $("myRoleLabel").textContent=translations[language][selectedRoleKey];
     show("invitePanel",isAdmin||isLabManager);
+    show("managementCenterButton",isAdmin||isLabManager);
     show("unitManagementPanel",isAdmin||isLabManager);
     $("inviteLab").innerHTML=labs.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join();
     $("inviteRole").innerHTML=isAdmin
