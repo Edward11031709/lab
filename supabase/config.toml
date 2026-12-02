@@ -1,7 +1,7 @@
 project_id = "bmwhsjmwqgccyadqphgc"
 
 [functions.register-visitor]
-verify_jwt = true
+verify_jwt = false
 
 [functions.create-user]
 verify_jwt = true
