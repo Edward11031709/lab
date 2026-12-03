@@ -35,7 +35,7 @@ type GuardProps = {
 
 const FeatureRoute = ({ children, feature }: { children: React.ReactNode; feature: string }) => {
  const { user } = useAuth(); const [allowed,setAllowed]=useState<boolean|null>(null);
- useEffect(()=>{let alive=true;if(!user){setAllowed(false);return;}(supabase as any).from('lab_feature_flags').select('enabled').eq('feature_key',feature).then(({data,error})=>{if(!alive)return;if(error||!data||data.length===0)setAllowed(true);else setAllowed(data.some(r=>r.enabled));});return()=>{alive=false;};},[user,feature]);
+ useEffect(()=>{let alive=true;if(!user){setAllowed(false);return;}(async()=>{const db=supabase as any;const [{data:admin},{data:roles}]=await Promise.all([supabase.rpc('is_system_admin',{_user_id:user.id}),supabase.from('user_roles').select('lab_id').eq('user_id',user.id).not('lab_id','is',null)]);let ids=[...new Set((roles||[]).map((r:any)=>r.lab_id).filter(Boolean))] as string[];if(admin){const {data}=await supabase.from('labs').select('id');ids=(data||[]).map((l:any)=>l.id);}if(!ids.length){if(alive)setAllowed(true);return;}const {data,error}=await db.from('lab_feature_flags').select('lab_id,enabled').eq('feature_key',feature).in('lab_id',ids);if(!alive)return;if(error||!data)setAllowed(true);else setAllowed(ids.some(id=>{const row=data.find((r:any)=>r.lab_id===id);return row?row.enabled:true;}));})();return()=>{alive=false;};},[user,feature]);
  if(allowed===null)return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
  if(!allowed)return <div className="min-h-screen flex items-center justify-center p-8 text-center"><div><h2 className="font-semibold">Module disabled</h2><p className="text-muted-foreground">請聯絡管理員啟用此功能。資料仍保留。</p></div></div>;
  return <>{children}</>;

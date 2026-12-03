@@ -32,11 +32,22 @@ const TopBar = () => {
     supabase.rpc('is_system_admin', { _user_id: user.id }).then(({ data }) => setIsAdmin(!!data));
     supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'lab_manager')
       .then(({ data }) => setIsLabLeader(!!(data && data.length > 0)));
-    (supabase as any).from('lab_feature_flags').select('feature_key,enabled').then(({data}) => {
-      if (!data?.length) return;
-      const keys = [...new Set(data.map(r => r.feature_key))];
-      setFeatureFlags(prev => ({...prev, ...Object.fromEntries(keys.map(k => [k, data.filter(r => r.feature_key === k).some(r => r.enabled)]))}));
-    });
+    (async () => {
+      const db = supabase as any;
+      const [{data: admin}, {data: roles}] = await Promise.all([
+        supabase.rpc('is_system_admin',{_user_id:user.id}),
+        supabase.from('user_roles').select('lab_id').eq('user_id',user.id).not('lab_id','is',null)
+      ]);
+      let labIds = [...new Set((roles||[]).map((r:any)=>r.lab_id).filter(Boolean))] as string[];
+      if (admin) { const {data}=await supabase.from('labs').select('id'); labIds=(data||[]).map((l:any)=>l.id); }
+      if (!labIds.length) return;
+      const {data:flags}=await db.from('lab_feature_flags').select('lab_id,feature_key,enabled').in('lab_id',labIds);
+      if (!flags) return;
+      const keys=['duties','meetings','instrument_booking','personal_schedule','audit_log','backups'];
+      const next:Record<string,boolean>={};
+      for(const key of keys) next[key]=labIds.some(id=>{const row=flags.find((f:any)=>f.lab_id===id&&f.feature_key===key);return row?row.enabled:true;});
+      setFeatureFlags(prev=>({...prev,...next}));
+    })();
   }, [user]);
 
   return (
