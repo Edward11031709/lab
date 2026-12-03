@@ -7,6 +7,7 @@ export interface VisualItem {
   description?: string | null;
   expiry_date?: string | null;
   is_public?: boolean | null;
+  is_private?: boolean | null;
   is_used_up?: boolean | null;
   layer: number;
   zone?: number | null;
@@ -73,6 +74,7 @@ export function downloadVisualExcel(items: VisualItem[], filename: string, meta:
     lang === 'zh' ? '品名' : 'Item',
     lang === 'zh' ? '類別' : 'Category',
     lang === 'zh' ? '擁有者' : 'Owner',
+    lang === 'zh' ? '私人' : 'Private',
     lang === 'zh' ? '到期日' : 'Expiry',
     lang === 'zh' ? '備註' : 'Description',
   ]];
@@ -98,7 +100,7 @@ export function downloadVisualExcel(items: VisualItem[], filename: string, meta:
       const cells = meta.colLabels.map(col => {
         const inCell = groupItems.filter(i => i.box_row === row && i.box_col === col);
         if (inCell.length === 0) return '';
-        const names = inCell.map(i => (i.is_public ? `★${i.item_name}` : i.item_name));
+        const names = inCell.map(i => `${i.is_private ? '🔒' : ''}${i.is_public ? '★' : ''}${i.item_name}`);
         return inCell.length > 1 ? `${names.join(' / ')} (${inCell.length})` : names[0];
       });
       aoa.push([row, ...cells]);
@@ -110,6 +112,7 @@ export function downloadVisualExcel(items: VisualItem[], filename: string, meta:
       lang === 'zh' ? '品名' : 'Item',
       lang === 'zh' ? '類別' : 'Category',
       lang === 'zh' ? '擁有者' : 'Owner',
+      lang === 'zh' ? '私人' : 'Private',
       lang === 'zh' ? '到期日' : 'Expiry',
       lang === 'zh' ? '備註' : 'Description',
     ]);
@@ -119,8 +122,8 @@ export function downloadVisualExcel(items: VisualItem[], filename: string, meta:
       .sort((a, b) => (a.box_row + String(a.box_col).padStart(2, '0')).localeCompare(b.box_row + String(b.box_col).padStart(2, '0')))
       .forEach(i => {
         const pos = `${i.box_row}${i.box_col}`;
-        aoa.push([pos, i.item_name, i.category || '', i.owner || '', i.expiry_date || '', i.description || '']);
-        overview.push([title, pos, i.item_name, i.category || '', i.owner || '', i.expiry_date || '', i.description || '']);
+        aoa.push([pos, i.item_name, i.category || '', i.owner || '', i.is_private ? (lang === 'zh' ? '是' : 'Yes') : (lang === 'zh' ? '否' : 'No'), i.expiry_date || '', i.description || '']);
+        overview.push([title, pos, i.item_name, i.category || '', i.owner || '', i.is_private ? (lang === 'zh' ? '是' : 'Yes') : (lang === 'zh' ? '否' : 'No'), i.expiry_date || '', i.description || '']);
       });
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -133,7 +136,7 @@ export function downloadVisualExcel(items: VisualItem[], filename: string, meta:
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[lang === 'zh' ? '沒有物品' : 'No items']]), 'Empty');
   } else {
     const ows = XLSX.utils.aoa_to_sheet(overview);
-    ows['!cols'] = [{ wch: 34 }, { wch: 10 }, { wch: 24 }, { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 30 }];
+    ows['!cols'] = [{ wch: 34 }, { wch: 10 }, { wch: 24 }, { wch: 12 }, { wch: 14 }, { wch: 10 }, { wch: 12 }, { wch: 30 }];
     XLSX.utils.book_append_sheet(wb, ows, safeSheetName(lang === 'zh' ? '總覽' : 'Overview', used));
   }
 
