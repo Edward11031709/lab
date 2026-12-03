@@ -10,6 +10,7 @@ export interface CsvItem {
   primer_sequence: string | null;
   species: string | null;
   is_public: boolean | null;
+  is_private?: boolean | null;
   is_used_up?: boolean;
   layer: number;
   zone: number | null;
@@ -38,7 +39,7 @@ export function downloadItemsCsv(
   unitNames?: Record<string, string>,
 ) {
   const headers = [
-    'Item Name', 'Category', 'Owner', 'Public', 'Used Up', 'Description', 'Source',
+    'Item Name', 'Category', 'Owner', 'Public', 'Private', 'Used Up', 'Description', 'Source',
     'Purchase Date', 'Open Date', 'Expiry Date',
     'Primer Sequence', 'Species',
     'Storage Unit', 'Freezer Type', 'Layer', 'Zone', 'Rack',
@@ -50,6 +51,7 @@ export function downloadItemsCsv(
     esc(i.category),
     esc(i.owner),
     i.is_public ? 'Yes' : 'No',
+    i.is_private ? 'Yes' : 'No',
     i.is_used_up ? 'Yes' : 'No',
     esc(i.description),
     esc(i.source),
