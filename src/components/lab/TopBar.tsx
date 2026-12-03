@@ -32,7 +32,7 @@ const TopBar = () => {
     supabase.rpc('is_system_admin', { _user_id: user.id }).then(({ data }) => setIsAdmin(!!data));
     supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'lab_manager')
       .then(({ data }) => setIsLabLeader(!!(data && data.length > 0)));
-    supabase.from('lab_feature_flags').select('feature_key,enabled').then(({data}) => {
+    (supabase as any).from('lab_feature_flags').select('feature_key,enabled').then(({data}) => {
       if (!data?.length) return;
       const keys = [...new Set(data.map(r => r.feature_key))];
       setFeatureFlags(prev => ({...prev, ...Object.fromEntries(keys.map(k => [k, data.filter(r => r.feature_key === k).some(r => r.enabled)]))}));

@@ -23,10 +23,11 @@ export default function LabFeatureSettings({ labId }: { labId: string }) {
     duties:true, meetings:true, instrument_booking:true, personal_schedule:true, audit_log:true, backups:true,
   });
   const [busy, setBusy] = useState<string | null>(null);
+  const db = supabase as any;
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { data, error } = await supabase.from('lab_feature_flags').select('feature_key,enabled').eq('lab_id',labId);
+      const { data, error } = await db.from('lab_feature_flags').select('feature_key,enabled').eq('lab_id',labId);
       if (error) { toast.error(error.message); return; }
       if (!alive) return;
       setValues(prev => ({...prev, ...(Object.fromEntries((data||[]).map((r:any)=>[r.feature_key,r.enabled])) as Partial<Record<FeatureKey,boolean>>)}));
@@ -35,7 +36,7 @@ export default function LabFeatureSettings({ labId }: { labId: string }) {
   }, [labId]);
   const change = async (key: FeatureKey, enabled: boolean) => {
     setBusy(key);
-    const { error } = await supabase.rpc('set_lab_feature_flag',{_lab_id:labId,_feature_key:key,_enabled:enabled});
+    const { error } = await db.rpc('set_lab_feature_flag',{_lab_id:labId,_feature_key:key,_enabled:enabled});
     setBusy(null);
     if (error) { toast.error(error.message); return; }
     setValues(prev=>({...prev,[key]:enabled}));
