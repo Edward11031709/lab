@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -26,6 +26,7 @@ const MyItems = () => {
   const [query, setQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [ownerFilter, setOwnerFilter] = useState('all');
   const [sortBy, setSortBy] = useState('created_desc');
 
   const L = (zh: string, en: string) => (lang === 'en' ? en : zh);
@@ -68,6 +69,8 @@ const MyItems = () => {
     () => Array.from(new Set(searchableItems.map(i => i.category).filter(Boolean))).sort(),
     [searchableItems]
   );
+  const owners = useMemo(() => Array.from(new Set(searchableItems.map(i => i.owner).filter(Boolean))).sort((a, b) => String(a).localeCompare(String(b))), [searchableItems]);
+
   const units = useMemo(
     () => Array.from(new Set(searchableItems.map(i => i.storage_unit_id).filter(Boolean))),
     [searchableItems]
@@ -87,9 +90,11 @@ const MyItems = () => {
       if (tab === 'low' && !lowStock(i)) return false;
       if (unitFilter !== 'all' && i.storage_unit_id !== unitFilter) return false;
       if (categoryFilter !== 'all' && i.category !== categoryFilter) return false;
+      if (ownerFilter !== 'all' && i.owner !== ownerFilter) return false;
       if (q) {
-        const hay = [i.item_name, i.description, i.owner, i.species, i.source, i.primer_sequence]
-          .filter(Boolean).join(' ').toLowerCase();
+        const location = [unitNames[i.storage_unit_id], i.layer, i.zone, i.rack, i.rack_row, i.rack_col, i.box_row, i.box_col].filter(v => v !== null && v !== undefined && v !== '').join(' ');
+        const hay = [i.item_name, i.category, i.description, i.owner, i.species, i.source, i.primer_sequence, location]
+          .filter(Boolean).join(' ').toLocaleLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -109,7 +114,7 @@ const MyItems = () => {
       }
     });
     return list;
-  }, [searchableItems, tab, query, unitFilter, categoryFilter, sortBy, unitNames]);
+  }, [searchableItems, tab, query, unitFilter, categoryFilter, ownerFilter, sortBy, unitNames]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -129,7 +134,7 @@ const MyItems = () => {
           </TabsList>
         </Tabs>
 
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 mb-4">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5 mb-4">
           <div className="relative">
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input className="pl-8" placeholder={L('搜尋名稱/描述...', 'Search name/description...')} value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -155,6 +160,14 @@ const MyItems = () => {
             </SelectContent>
           </Select>
 
+          <Select value={ownerFilter} onValueChange={setOwnerFilter}>
+            <SelectTrigger><SelectValue placeholder={L('擁有者', 'Owner')} /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{L('所有擁有者', 'All owners')}</SelectItem>
+              {owners.map(owner => <SelectItem key={owner} value={owner}>{owner}</SelectItem>)}
+            </SelectContent>
+          </Select>
+
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -167,6 +180,12 @@ const MyItems = () => {
             </SelectContent>
           </Select>
         </div>
+        {(query || unitFilter !== 'all' || categoryFilter !== 'all' || ownerFilter !== 'all' || sortBy !== 'created_desc') && (
+          <div className="flex items-center justify-between gap-2 mb-3 text-sm text-muted-foreground">
+            <span>{L('已套用搜尋條件', 'Search filters applied')}</span>
+            <Button variant="ghost" size="sm" onClick={() => { setQuery(''); setUnitFilter('all'); setCategoryFilter('all'); setOwnerFilter('all'); setSortBy('created_desc'); }} className="gap-1"><X className="h-4 w-4" />{L('清除條件', 'Clear filters')}</Button>
+          </div>
+        )}
 
         {loading ? (
           <p className="text-muted-foreground">Loading...</p>
@@ -174,7 +193,7 @@ const MyItems = () => {
           <p className="text-muted-foreground">{t('noResults')}</p>
         ) : (
           <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">{visible.length} {L('筆', 'items')}</p>
+            <p className="text-xs text-muted-foreground">{L('符合條件', 'Matching results')}：{visible.length} / {searchableItems.length} {L('筆', 'items')}</p>
             {visible.map(item => (
               <Card key={item.id} className={`cursor-pointer hover:bg-muted/50 transition-colors ${item.is_used_up ? 'opacity-60' : ''}`} onClick={() => goToItem(item)}>
                 <CardContent className="py-3 px-4 flex items-center justify-between gap-2 flex-wrap">
@@ -182,6 +201,7 @@ const MyItems = () => {
                     <span className={`font-medium text-sm text-foreground ${item.is_used_up ? 'line-through' : ''}`}>{item.item_name}</span>
                     {item.category && <Badge variant="outline" className="text-[10px]">{categoryLabel(item.category)}</Badge>}
                     {item.is_public && <Badge variant="outline" className="text-[10px]">{L('公用', 'Public')}</Badge>}
+                    {item.is_private && <Badge variant="secondary" className="text-[10px]">🔒 {L('私人', 'Private')}</Badge>}
                     {item.is_used_up && <Badge variant="secondary" className="text-[10px]">{t('usedUp')}</Badge>}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
