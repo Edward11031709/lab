@@ -66,7 +66,7 @@ const MyItems = () => {
 
   const categories = useMemo(
     () => Array.from(new Set(searchableItems.map(i => i.category).filter(Boolean))).sort(),
-    [items]
+    [searchableItems]
   );
   const units = useMemo(
     () => Array.from(new Set(searchableItems.map(i => i.storage_unit_id).filter(Boolean))),
@@ -77,7 +77,7 @@ const MyItems = () => {
     active: searchableItems.filter(i => !i.is_used_up).length,
     used: searchableItems.filter(i => i.is_used_up).length,
     all: searchableItems.length,
-  }), [items]);
+  }), [searchableItems]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
