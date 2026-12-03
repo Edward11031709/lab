@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLabContext } from '@/hooks/useLabContext';
 import { supabase } from '@/integrations/supabase/client';
 import TopBar from '@/components/lab/TopBar';
+import LabFeatureSettings from '@/components/lab/LabFeatureSettings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -134,6 +135,7 @@ const LabManage = () => {
             {members.length === 0 && <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">{zh ? '尚無成員' : 'No members yet'}</TableCell></TableRow>}
           </TableBody></Table></CardContent>
         </Card>
+        {selectedLab && <LabFeatureSettings labId={selectedLab.id} />}
       </main>
     </div>
   );
