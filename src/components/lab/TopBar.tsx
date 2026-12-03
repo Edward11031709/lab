@@ -20,6 +20,7 @@ const TopBar = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isLabLeader, setIsLabLeader] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>({duties:true,meetings:true,instrument_booking:true,personal_schedule:true,audit_log:true,backups:true});
 
 
   useEffect(() => {
@@ -31,6 +32,11 @@ const TopBar = () => {
     supabase.rpc('is_system_admin', { _user_id: user.id }).then(({ data }) => setIsAdmin(!!data));
     supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'lab_manager')
       .then(({ data }) => setIsLabLeader(!!(data && data.length > 0)));
+    supabase.from('lab_feature_flags').select('feature_key,enabled').then(({data}) => {
+      if (!data?.length) return;
+      const keys = [...new Set(data.map(r => r.feature_key))];
+      setFeatureFlags(prev => ({...prev, ...Object.fromEntries(keys.map(k => [k, data.filter(r => r.feature_key === k).some(r => r.enabled)]))}));
+    });
   }, [user]);
 
   return (
@@ -49,19 +55,19 @@ const TopBar = () => {
             <span className="hidden sm:inline">{lang === 'zh' ? '我的物品' : 'My Items'}</span>
           </Button>
         )}
-        {user && (
+        {user && featureFlags.instrument_booking && (
           <Button variant="outline" size="sm" onClick={() => navigate('/instruments')} className="gap-1.5">
             <CalendarDays className="h-4 w-4" />
             <span className="hidden sm:inline">{lang === 'zh' ? '儀器預約' : 'Booking'}</span>
           </Button>
         )}
-        {user && (
+        {user && featureFlags.meetings && (
           <Button variant="outline" size="sm" onClick={() => navigate('/meetings')} className="gap-1.5">
             <Presentation className="h-4 w-4" />
             <span className="hidden sm:inline">{lang === 'zh' ? '會議' : 'Meetings'}</span>
           </Button>
         )}
-        {user && (
+        {user && featureFlags.duties && (
           <Button variant="outline" size="sm" onClick={() => navigate('/duties')} className="gap-1.5">
             <Broom className="h-4 w-4" />
             <span className="hidden sm:inline">{lang === 'zh' ? '值日生' : 'Duty'}</span>
@@ -73,13 +79,13 @@ const TopBar = () => {
             <span className="hidden sm:inline">{lang === 'zh' ? '管理中心' : 'Management'}</span>
           </Button>
         )}
-        {(isLabLeader || isAdmin) && (
+        {(isLabLeader || isAdmin) && featureFlags.audit_log && (
           <Button variant="outline" size="sm" onClick={() => navigate('/audit')} className="gap-1.5">
             <ScrollText className="h-4 w-4" />
             <span className="hidden sm:inline">{lang === 'zh' ? '紀錄' : 'Log'}</span>
           </Button>
         )}
-        {(isLabLeader || isAdmin) && <Button variant="outline" size="sm" onClick={() => navigate('/backups')}>{lang === 'zh' ? '備份' : 'Backups'}</Button>}
+        {(isLabLeader || isAdmin) && featureFlags.backups && <Button variant="outline" size="sm" onClick={() => navigate('/backups')}>{lang === 'zh' ? '備份' : 'Backups'}</Button>}
         {isAdmin && (
           <Button variant="outline" size="sm" onClick={() => navigate('/admin')} className="gap-1.5">
             <Shield className="h-4 w-4" />
@@ -88,7 +94,7 @@ const TopBar = () => {
         )}
         <ExpiryAlert />
         <ScheduleAlert />
-        {user && <Button variant="outline" size="sm" title={lang === 'zh' ? '我的行程' : 'My Schedule'} onClick={() => navigate('/my-schedule')}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">{lang === 'zh' ? '我的行程' : 'My Schedule'}</span></Button>}
+        {user && featureFlags.personal_schedule && <Button variant="outline" size="sm" title={lang === 'zh' ? '我的行程' : 'My Schedule'} onClick={() => navigate('/my-schedule')}><CalendarDays className="h-4 w-4" /><span className="hidden sm:inline">{lang === 'zh' ? '我的行程' : 'My Schedule'}</span></Button>}
         <ThemeToggle />
         {user && <ItemRecovery />}
         <LanguageToggle />
