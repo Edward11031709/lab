@@ -21,6 +21,8 @@ import AuditLog from "./pages/AuditLog";
 import MySchedule from './pages/MySchedule';
 import Locate from './pages/Locate';
 import Backups from './pages/Backups';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 
 const queryClient = new QueryClient();
 
@@ -29,6 +31,14 @@ type GuardProps = {
   allowUnassigned?: boolean;
   requireAdmin?: boolean;
   requireManager?: boolean;
+};
+
+const FeatureRoute = ({ children, feature }: { children: React.ReactNode; feature: string }) => {
+ const { user } = useAuth(); const [allowed,setAllowed]=useState<boolean|null>(null);
+ useEffect(()=>{let alive=true;if(!user){setAllowed(false);return;}supabase.from('lab_feature_flags').select('enabled').eq('feature_key',feature).then(({data,error})=>{if(!alive)return;if(error||!data||data.length===0)setAllowed(true);else setAllowed(data.some(r=>r.enabled));});return()=>{alive=false;};},[user,feature]);
+ if(allowed===null)return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+ if(!allowed)return <div className="min-h-screen flex items-center justify-center p-8 text-center"><div><h2 className="font-semibold">Module disabled</h2><p className="text-muted-foreground">請聯絡管理員啟用此功能。資料仍保留。</p></div></div>;
+ return <>{children}</>;
 };
 
 const ProtectedRoute = ({ children, allowUnassigned = false, requireAdmin = false, requireManager = false }: GuardProps) => {
@@ -73,13 +83,13 @@ const App = () => (
               <Route path="/lab-manage" element={<ProtectedRoute requireManager><LabManage /></ProtectedRoute>} />
               <Route path="/my-items" element={<ProtectedRoute><MyItems /></ProtectedRoute>} />
               <Route path="/storage/:unitId" element={<ProtectedRoute><StorageUnitPage /></ProtectedRoute>} />
-              <Route path="/instruments" element={<ProtectedRoute><Instruments /></ProtectedRoute>} />
-              <Route path="/meetings" element={<ProtectedRoute><Meetings /></ProtectedRoute>} />
-              <Route path="/duties" element={<ProtectedRoute><Duties /></ProtectedRoute>} />
-              <Route path="/my-schedule" element={<ProtectedRoute><MySchedule /></ProtectedRoute>} />
+              <Route path="/instruments" element={<ProtectedRoute><FeatureRoute feature="instrument_booking"><Instruments /></FeatureRoute></ProtectedRoute>} />
+              <Route path="/meetings" element={<ProtectedRoute><FeatureRoute feature="meetings"><Meetings /></FeatureRoute></ProtectedRoute>} />
+              <Route path="/duties" element={<ProtectedRoute><FeatureRoute feature="duties"><Duties /></FeatureRoute></ProtectedRoute>} />
+              <Route path="/my-schedule" element={<ProtectedRoute><FeatureRoute feature="personal_schedule"><MySchedule /></FeatureRoute></ProtectedRoute>} />
               <Route path="/locate/:kind/:id" element={<ProtectedRoute><Locate /></ProtectedRoute>} />
-              <Route path="/backups" element={<ProtectedRoute><Backups /></ProtectedRoute>} />
-              <Route path="/audit" element={<ProtectedRoute><AuditLog /></ProtectedRoute>} />
+              <Route path="/backups" element={<ProtectedRoute><FeatureRoute feature="backups"><Backups /></FeatureRoute></ProtectedRoute>} />
+              <Route path="/audit" element={<ProtectedRoute><FeatureRoute feature="audit_log"><AuditLog /></FeatureRoute></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
