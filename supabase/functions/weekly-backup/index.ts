@@ -17,10 +17,19 @@ Deno.serve(async (req) => {
       _job: "weekly-backup", _token: req.headers.get("x-job-token") || "",
     });
     if (authError || !allowed) return reply({ error: "Forbidden" }, 403);
-    const { data: labs, error } = await db.from("labs").select("id");
+    const { data: allLabs, error } = await db.from("labs").select("id");
     if (error) throw error;
+    const { data: backupFlags, error: flagsError } = await db
+      .from("lab_feature_flags")
+      .select("lab_id,enabled")
+      .eq("feature_key", "backups");
+    if (flagsError) throw flagsError;
+    // No flag row means the feature is enabled by default. Explicitly disabled
+    // labs are skipped by the scheduled worker as well as by the UI.
+    const disabledLabIds = new Set((backupFlags || []).filter((flag: { enabled: boolean }) => !flag.enabled).map((flag: { lab_id: string }) => flag.lab_id));
+    const labs = (allLabs || []).filter((lab: { id: string }) => !disabledLabIds.has(lab.id));
     const failures: string[] = [];
-    for (const lab of labs || []) {
+    for (const lab of labs) {
       const { data: run, error: runError } = await db.from("lab_backup_runs").insert({ lab_id: lab.id }).select("id").single();
       if (runError || !run) throw runError || new Error("Backup run unavailable");
       try {
@@ -73,8 +82,8 @@ Deno.serve(async (req) => {
         await db.from("lab_backup_runs").update({ status: "failed", error: message }).eq("id", run.id);
       }
     }
-    await db.from("maintenance_runs").insert({ job_name: "weekly-backup", result: { labs: labs?.length || 0, failures: failures.length } });
-    return reply({ labs: labs?.length || 0, failures: failures.length }, failures.length ? 500 : 200);
+    await db.from("maintenance_runs").insert({ job_name: "weekly-backup", result: { labs: labs.length, skipped_disabled: disabledLabIds.size, failures: failures.length } });
+    return reply({ labs: labs.length, skipped_disabled: disabledLabIds.size, failures: failures.length }, failures.length ? 500 : 200);
   } catch (error) {
     console.error("weekly-backup failed", error);
     return reply({ error: error instanceof Error ? error.message : "Backup failed" }, 500);
