@@ -33,7 +33,7 @@ const MyItems = () => {
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const { data } = await supabase.from('freezer_items').select('*').or(`user_id.eq.${user.id},is_public.eq.true`).order('created_at', { ascending: false });
+    const { data } = await supabase.from('freezer_items').select('*').order('created_at', { ascending: false });
     setItems(data || []);
 
     const unitIds = Array.from(new Set((data || []).map((i: any) => i.storage_unit_id).filter(Boolean)));
@@ -62,24 +62,26 @@ const MyItems = () => {
     try { return t(cat as TranslationKey); } catch { return cat; }
   };
 
+  const searchableItems = useMemo(() => items.filter(i => !i.is_private || i.user_id === user?.id), [items, user]);
+
   const categories = useMemo(
-    () => Array.from(new Set(items.map(i => i.category).filter(Boolean))).sort(),
+    () => Array.from(new Set(searchableItems.map(i => i.category).filter(Boolean))).sort(),
     [items]
   );
   const units = useMemo(
-    () => Array.from(new Set(items.map(i => i.storage_unit_id).filter(Boolean))),
-    [items]
+    () => Array.from(new Set(searchableItems.map(i => i.storage_unit_id).filter(Boolean))),
+    [searchableItems]
   );
 
   const counts = useMemo(() => ({
-    active: items.filter(i => !i.is_used_up).length,
-    used: items.filter(i => i.is_used_up).length,
-    all: items.length,
+    active: searchableItems.filter(i => !i.is_used_up).length,
+    used: searchableItems.filter(i => i.is_used_up).length,
+    all: searchableItems.length,
   }), [items]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = items.filter(i => {
+    let list = searchableItems.filter(i => {
       if (tab === 'active' && i.is_used_up) return false;
       if (tab === 'used' && !i.is_used_up) return false;
       if (tab === 'low' && !lowStock(i)) return false;
@@ -107,7 +109,7 @@ const MyItems = () => {
       }
     });
     return list;
-  }, [items, tab, query, unitFilter, categoryFilter, sortBy, unitNames]);
+  }, [searchableItems, tab, query, unitFilter, categoryFilter, sortBy, unitNames]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -123,7 +125,7 @@ const MyItems = () => {
             <TabsTrigger value="active">{L('使用中', 'In use')} ({counts.active})</TabsTrigger>
             <TabsTrigger value="used">{L('已用完紀錄', 'Used-up history')} ({counts.used})</TabsTrigger>
             <TabsTrigger value="all">{L('全部', 'All')} ({counts.all})</TabsTrigger>
-            <TabsTrigger value="low">{L('補貨', 'Low stock')} ({items.filter(lowStock).length})</TabsTrigger>
+            <TabsTrigger value="low">{L('補貨', 'Low stock')} ({searchableItems.filter(lowStock).length})</TabsTrigger>
           </TabsList>
         </Tabs>
 
