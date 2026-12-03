@@ -38,6 +38,7 @@ interface FreezerItem {
   quantity?: number | null;
   is_used_up?: boolean | null;
   low_stock_threshold?: number | null;
+  is_private?: boolean | null;
 }
 
 interface ItemCardListProps {
@@ -79,6 +80,7 @@ const ItemCardList = ({
   const [source, setSource] = useState('');
   const [description, setDescription] = useState('');
   const [stockThreshold, setStockThreshold] = useState('');
+  const [isPrivate, setIsPrivate] = useState(false);
 
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const soonDate = useMemo(() => {
@@ -110,6 +112,7 @@ const ItemCardList = ({
     setSource('');
     setDescription('');
     setStockThreshold('');
+    setIsPrivate(false);
   };
 
   const openAdd = () => {
@@ -131,6 +134,7 @@ const ItemCardList = ({
     setSource(item.source || '');
     setDescription(item.description || '');
     setStockThreshold(item.low_stock_threshold == null ? '' : String(item.low_stock_threshold));
+    setIsPrivate(Boolean(item.is_private));
     setDialogOpen(true);
   };
 
@@ -161,6 +165,7 @@ const ItemCardList = ({
         low_stock_threshold: stockThreshold === '' ? null : Number(stockThreshold),
         owner: ownership === PUBLIC ? t('public') : (currentDisplayName || t('owner')),
         is_public: ownership === PUBLIC,
+        is_private: isPrivate,
         lab_id: resolvedLabId,
         storage_unit_id: storageUnitId || null,
       };
@@ -249,6 +254,7 @@ const ItemCardList = ({
                     <Badge variant="outline" className="text-[10px] px-1.5 py-0">
                       {item.is_public ? t('public') : (item.owner || t('owner'))}
                     </Badge>
+                    {item.is_private && <Badge variant="secondary" className="text-[10px]">🔒 {lang === 'zh' ? '私人' : 'Private'}</Badge>}
                     {expiryState === 'expired' && (
                       <Badge variant="destructive" className="text-[10px] px-1.5 py-0">{t('expired')}</Badge>
                     )}
@@ -294,7 +300,7 @@ const ItemCardList = ({
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-none h-[calc(100dvh-1rem)] max-h-none overflow-y-auto sm:w-[calc(100vw-1.5rem)] rounded-xl">
           <DialogHeader>
             <DialogTitle>{existingItem ? t('editItem') : t('addItem')}</DialogTitle>
           </DialogHeader>
@@ -315,6 +321,14 @@ const ItemCardList = ({
                   <SelectItem value={PUBLIC}>{t('public')}</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
+              <div>
+                <Label>{lang === 'zh' ? '私人項目' : 'Private item'}</Label>
+                <p className="text-xs text-muted-foreground">{lang === 'zh' ? '勾選後，其他實驗室成員搜尋時不會看到；匯出 Excel 仍會列出。' : 'Hidden from other lab members in search; still included in Excel exports.'}</p>
+              </div>
+              <input aria-label={lang === 'zh' ? '私人項目' : 'Private item'} type="checkbox" className="h-5 w-5 accent-primary" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} />
             </div>
 
             <div>
