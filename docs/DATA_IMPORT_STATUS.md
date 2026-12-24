@@ -43,3 +43,10 @@
 - 已部署 `register-visitor` v5：改用 Deno 原生 server、OPTIONS 先行回應 204、擴充 CORS allow-headers、增加 Max-Age。verify_jwt 保持 false。
 - GitHub 原始碼同步更新。尚未以真實新帳號執行註冊測試；部署成功不等於端到端測試完成。
 - ExcelImportDialog 直接 INSERT `freezer_items`，不經 Edge Function。舊資料匯入工作仍未完成，不能宣稱已匯入。
+
+## 2026-12-24 註冊錯誤第二階段修正
+- 新錯誤 `Edge Function returned a non-2xx status code` 對應 register-visitor v5 POST 400。
+- function logs 顯示 Auth user 建立成功、profiles POST 409 / 23505，隨後 Auth user DELETE 200（補償清理成功）。
+- 資料庫 trigger 檢查確認 `on_auth_user_created` 已自動呼叫 `handle_new_user()` 建立 profiles row；Edge Function 再次 INSERT 同一 row，造成唯一性衝突。
+- 已從 register-visitor 移除重複 profiles INSERT，保留 Auth metadata 作為 trigger 的資料來源；部署 v6 並同步 GitHub。
+- 尚待使用者重新測試一次註冊。舊 Excel 匯入仍未執行。
