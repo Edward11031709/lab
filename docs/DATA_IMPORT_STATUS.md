@@ -35,3 +35,11 @@
 - 備份中的 lab 名稱與新站 `test` 是否相同尚未確認。
 - 不可將備份整體 restore 到目前 Supabase 專案。
 - 匯入前後都需核對筆數、外鍵、唯一鍵、RLS 與使用者對應。
+
+
+## 2026-12-24 Edge Function 錯誤追查
+- 使用者回報畫面錯誤：`Failed to send a request to the Edge Function`。
+- Supabase function logs 確認 `register-visitor` 的 OPTIONS 預檢連續回傳 HTTP 500，錯誤碼 `EDGE_FUNCTION_ERROR`；不是 Excel 匯入路徑。
+- 已部署 `register-visitor` v5：改用 Deno 原生 server、OPTIONS 先行回應 204、擴充 CORS allow-headers、增加 Max-Age。verify_jwt 保持 false。
+- GitHub 原始碼同步更新。尚未以真實新帳號執行註冊測試；部署成功不等於端到端測試完成。
+- ExcelImportDialog 直接 INSERT `freezer_items`，不經 Edge Function。舊資料匯入工作仍未完成，不能宣稱已匯入。
