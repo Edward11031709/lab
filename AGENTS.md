@@ -19,3 +19,10 @@
 - 保持 `verify_jwt=false`（公開註冊流程），實際註冊仍有輸入驗證、速率限制、帳號唯一性檢查；新帳號維持 unassigned，不自動加入實驗室。
 - ExcelImportDialog 是直接透過 Supabase client 寫入 `freezer_items`，不呼叫 Edge Function；若 Excel 匯入仍失敗，應另查 PostgREST/RLS/欄位驗證，不要將其與此 CORS 問題混為一談。
 - 修改後需檢查 Supabase function logs 的 OPTIONS 狀態及實際註冊流程；不得用真實使用者資料做測試註冊。
+
+## 訪客註冊唯一性衝突修正（2026-12-24）
+- 追查到 register-visitor v5 的 OPTIONS 已回傳 204，但註冊 POST 回傳 400；底層 profiles INSERT 為 HTTP 409 / PostgreSQL 23505。
+- 已檢查資料庫 trigger：`auth.users` 上的 `on_auth_user_created` 會執行 `public.handle_new_user()`，並根據 `raw_user_meta_data` 自動新增 `public.profiles`。
+- 原 Edge Function 在 `auth.admin.createUser()` 後又手動 INSERT profiles，造成同一 user_id 重複寫入。失敗後函式的補償流程刪除剛建立的 Auth user（DELETE 200）。
+- 已移除 Edge Function 的第二次 profiles INSERT；username/display_name 仍寫入 Auth user_metadata，由資料庫 trigger 建立唯一 profiles row。
+- 已部署 register-visitor v6，GitHub 原始碼同步提交。尚未以新的真實註冊帳號做端到端驗證。
