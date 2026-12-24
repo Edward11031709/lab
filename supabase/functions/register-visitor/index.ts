@@ -1,10 +1,14 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": [
+    "authorization", "x-client-info", "apikey", "content-type",
+    "x-supabase-client-platform", "x-supabase-client-platform-version",
+    "x-supabase-client-runtime", "x-supabase-client-runtime-version", "x-supabase-api-version",
+  ].join(", "),
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json",
 };
 const json = (body: Record<string, unknown>, status = 200) =>
@@ -14,8 +18,8 @@ async function digest(value: string): Promise<string> {
   return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { status: 204, headers: corsHeaders });
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   let createdUserId: string | null = null;
   try {
@@ -28,7 +32,7 @@ serve(async (req) => {
     if (username === "edward") return json({ error: "此帳號名稱已保留。" }, 409);
     if (password.length < 8 || password.length > 128) return json({ error: "密碼長度需介於 8 至 128 個字元。" }, 400);
     if (!displayName || displayName.length > 60) return json({ error: "顯示名稱需為 1–60 個字元。" }, 400);
-    if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)) return json({ error: "電子郵件格式不正確。" }, 400);
+    if (email && (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254)) return json({ error: "電子郵件格式不正確。" }, 400);
 
     const url = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -47,7 +51,6 @@ serve(async (req) => {
     if ((ipResult.count || 0) >= 5 || (usernameResult.count || 0) >= 3) return json({ error: "註冊嘗試過於頻繁，請稍後再試。" }, 429);
     const { error: attemptError } = await admin.from("registration_attempts").insert({ ip_hash: ipHash, username_hash: usernameHash });
     if (attemptError) throw attemptError;
-
     const { data: existing, error: lookupError } = await admin.from("profiles").select("user_id").eq("username", username).maybeSingle();
     if (lookupError) throw lookupError;
     if (existing) return json({ error: "此帳號已存在。" }, 409);
@@ -62,7 +65,6 @@ serve(async (req) => {
     createdUserId = created.user.id;
     const { error: profileError } = await admin.from("profiles").insert({ user_id: createdUserId, username, display_name: displayName });
     if (profileError) throw profileError;
-    // Deliberately no user_roles insert: public accounts remain unassigned visitors.
     return json({ success: true, status: "unassigned" }, 201);
   } catch (error) {
     if (createdUserId) {
@@ -70,7 +72,7 @@ serve(async (req) => {
         const url = Deno.env.get("SUPABASE_URL");
         const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
         if (url && key) await createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }).auth.admin.deleteUser(createdUserId);
-      } catch { /* keep the original error */ }
+      } catch { /* preserve the original error */ }
     }
     console.error("register-visitor failed", error);
     return json({ error: error instanceof Error ? error.message : "註冊失敗，請稍後再試。" }, 400);
