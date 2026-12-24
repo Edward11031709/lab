@@ -63,8 +63,8 @@ Deno.serve(async (req: Request) => {
     if (createError) return json({ error: /already|registered|exists/i.test(createError.message) ? "此電子郵件已被使用。" : createError.message }, 400);
     if (!created.user) throw new Error("Account creation did not return a user.");
     createdUserId = created.user.id;
-    const { error: profileError } = await admin.from("profiles").insert({ user_id: createdUserId, username, display_name: displayName });
-    if (profileError) throw profileError;
+    // The on_auth_user_created database trigger creates the profiles row from user_metadata.
+    // Do not insert a second row here: profiles.user_id is unique.
     return json({ success: true, status: "unassigned" }, 201);
   } catch (error) {
     if (createdUserId) {
